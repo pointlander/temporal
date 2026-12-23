@@ -1,0 +1,6 @@
+name = "temporal"
+version = "0.1.0"
+defaultTargets = ["Temporal"]
+
+[[lean_lib]]
+name = "Temporal"

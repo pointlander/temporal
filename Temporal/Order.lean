@@ -1,0 +1,262 @@
+import Init.Data.Rat.Lemmas
+
+/-
+Time uncertainty in quantum mechanics is uncertainty in the order of events.
+
+A clock that resolves time to accuracy `Δt` carries an energy uncertainty
+(Mandelstam–Tamm). That energy, through the weak-field Einstein equation,
+shifts the metric that decides which of two events is earlier. The shift is
+at least `(tₚ / Δt)²`, and it is of order one when `Δt` reaches the Planck time.
+
+`G`, `ℏ`, and `c` are positive rationals. The Planck time is carried as its
+square `tₚ² = G ℏ / c⁵`, so the argument stays inside `Rat`. Lean checks the
+inequality. The two physical laws are the hypotheses on `Timing`.
+-/
+
+namespace Temporal
+
+namespace Rat
+
+theorem mul_le_mul_right_iff {a b c : Rat} (hc : 0 < c) : a * c ≤ b * c ↔ a ≤ b :=
+  ⟨fun h => Rat.le_of_mul_le_mul_right h hc,
+   fun h => Rat.mul_le_mul_of_nonneg_right h (Rat.le_of_lt hc)⟩
+
+theorem le_div_iff {a b c : Rat} (hc : 0 < c) : a ≤ b / c ↔ a * c ≤ b := by
+  rw [← mul_le_mul_right_iff hc, Rat.div_mul_cancel (Rat.ne_of_gt hc)]
+
+theorem div_le_iff {a b c : Rat} (hb : 0 < b) : a / b ≤ c ↔ a ≤ c * b := by
+  rw [← mul_le_mul_right_iff hb, Rat.div_mul_cancel (Rat.ne_of_gt hb)]
+
+/-- `a ≤ b * c` rearranges to `a / c ≤ b` when `c > 0`. -/
+theorem le_mul_iff_div_le {a b c : Rat} (hc : 0 < c) : a ≤ b * c ↔ a / c ≤ b :=
+  (div_le_iff hc).symm
+
+theorem div_div_eq_div_mul {a b c : Rat} : (a / b) / c = a / (b * c) := by
+  rw [Rat.div_def, Rat.div_def, Rat.div_def, Rat.mul_assoc, Rat.inv_mul_rev,
+    Rat.mul_comm b⁻¹]
+
+theorem one_le_div_iff {a b : Rat} (hb : 0 < b) : 1 ≤ a / b ↔ b ≤ a := by
+  rw [le_div_iff hb, Rat.one_mul]
+
+theorem div_le_div_of_le_num {a b c : Rat} (hc : 0 < c) (hab : a ≤ b) :
+    a / c ≤ b / c := by
+  rw [Rat.div_def, Rat.div_def]
+  exact Rat.mul_le_mul_of_nonneg_right hab (Rat.le_of_lt (Rat.inv_pos.mpr hc))
+
+/-- A larger positive denominator makes the fraction smaller. -/
+theorem div_le_div_of_le_den {a b c : Rat} (ha : 0 ≤ a) (hb : 0 < b) (hc : 0 < c)
+    (hbc : b ≤ c) : a / c ≤ a / b := by
+  have hbcpos : 0 < b * c := Rat.mul_pos hb hc
+  rw [← mul_le_mul_right_iff hbcpos]
+  have h1 : a / c * (b * c) = a * b := by
+    calc a / c * (b * c)
+        = a * c⁻¹ * (b * c) := by rw [Rat.div_def]
+      _ = a * (c⁻¹ * (b * c)) := Rat.mul_assoc a c⁻¹ (b * c)
+      _ = a * (c⁻¹ * (c * b)) := by rw [Rat.mul_comm b c]
+      _ = a * ((c⁻¹ * c) * b) := by rw [← Rat.mul_assoc c⁻¹ c b]
+      _ = a * (1 * b) := by rw [Rat.inv_mul_cancel c (Rat.ne_of_gt hc)]
+      _ = a * b := by rw [Rat.one_mul]
+  have h2 : a / b * (b * c) = a * c := by
+    calc a / b * (b * c)
+        = a * b⁻¹ * (b * c) := by rw [Rat.div_def]
+      _ = a * (b⁻¹ * (b * c)) := Rat.mul_assoc a b⁻¹ (b * c)
+      _ = a * ((b⁻¹ * b) * c) := by rw [← Rat.mul_assoc b⁻¹ b c]
+      _ = a * (1 * c) := by rw [Rat.inv_mul_cancel b (Rat.ne_of_gt hb)]
+      _ = a * c := by rw [Rat.one_mul]
+  rw [h1, h2]
+  exact Rat.mul_le_mul_of_nonneg_left hbc ha
+
+theorem sq {a : Rat} : a ^ 2 = a * a := by
+  rw [Rat.pow_succ, Rat.pow_one]
+
+theorem div_sq_mul {a d : Rat} (hd : d ≠ 0) : a / (d * d) * d = a / d := by
+  calc a / (d * d) * d
+      = a * (d * d)⁻¹ * d := by rw [Rat.div_def]
+    _ = a * ((d * d)⁻¹ * d) := Rat.mul_assoc a (d * d)⁻¹ d
+    _ = a * ((d⁻¹ * d⁻¹) * d) := by rw [Rat.inv_mul_rev]
+    _ = a * (d⁻¹ * (d⁻¹ * d)) := by rw [Rat.mul_assoc d⁻¹ d⁻¹ d]
+    _ = a * (d⁻¹ * 1) := by rw [Rat.inv_mul_cancel d hd]
+    _ = a * d⁻¹ := by rw [Rat.mul_one]
+    _ = a / d := by rw [← Rat.div_def]
+
+/-- Cancel the factor two in `2 · (ℏ / (2 Δt))`. -/
+theorem mandelstam_cancel {G hbar dt den : Rat} (hdt : dt ≠ 0) :
+    2 * G * (hbar / (2 * dt)) / den = G * hbar / (dt * den) := by
+  have htwo : (2 : Rat) ≠ 0 := Rat.ne_of_gt (Rat.natCast_pos.mpr (Nat.succ_pos 1))
+  have h2dt : (2 : Rat) * dt ≠ 0 := by
+    intro h
+    exact hdt ((Rat.mul_eq_zero.mp h).resolve_left htwo)
+  have hself : (2 : Rat) / 2 = 1 := by
+    rw [Rat.div_def, Rat.mul_inv_cancel (2 : Rat) htwo]
+  have hinv : (2 : Rat) * ((2 : Rat) * dt)⁻¹ = dt⁻¹ := by
+    rw [← Rat.div_def]
+    calc (2 : Rat) / (2 * dt)
+        = ((2 : Rat) / 2) / dt := by rw [← div_div_eq_div_mul]
+      _ = (1 : Rat) / dt := by rw [hself]
+      _ = dt⁻¹ := by rw [Rat.div_def, Rat.one_mul]
+  have hstep : (2 : Rat) * (hbar / (2 * dt)) = hbar / dt := by
+    calc (2 : Rat) * (hbar / (2 * dt))
+        = 2 * (hbar * (2 * dt)⁻¹) := by rw [Rat.div_def]
+      _ = (2 * hbar) * (2 * dt)⁻¹ := (Rat.mul_assoc 2 hbar _).symm
+      _ = (hbar * 2) * (2 * dt)⁻¹ := by rw [Rat.mul_comm 2 hbar]
+      _ = hbar * (2 * (2 * dt)⁻¹) := Rat.mul_assoc hbar 2 _
+      _ = hbar * dt⁻¹ := by rw [hinv]
+      _ = hbar / dt := by rw [← Rat.div_def]
+  have hprod : 2 * G * (hbar / (2 * dt)) = G * hbar / dt := by
+    calc 2 * G * (hbar / (2 * dt))
+        = G * (2 * (hbar / (2 * dt))) := by rw [Rat.mul_comm 2 G, Rat.mul_assoc]
+      _ = G * (hbar / dt) := by rw [hstep]
+      _ = G * (hbar * dt⁻¹) := by rw [Rat.div_def]
+      _ = (G * hbar) * dt⁻¹ := (Rat.mul_assoc G hbar _).symm
+      _ = G * hbar / dt := by rw [← Rat.div_def]
+  calc 2 * G * (hbar / (2 * dt)) / den
+      = (G * hbar / dt) / den := by rw [hprod]
+    _ = G * hbar / (dt * den) := div_div_eq_div_mul
+
+end Rat
+
+/-- Newton's constant, the reduced Planck constant, and the speed of light. -/
+structure Constants where
+  G : Rat
+  hbar : Rat
+  c : Rat
+  G_pos : 0 < G
+  hbar_pos : 0 < hbar
+  c_pos : 0 < c
+
+namespace Constants
+
+/-- Square of the Planck time: `tₚ² = G ℏ / c⁵`. -/
+def planckTimeSq (K : Constants) : Rat :=
+  K.G * K.hbar / K.c ^ 5
+
+theorem planckTimeSq_pos (K : Constants) : 0 < K.planckTimeSq := by
+  unfold planckTimeSq
+  rw [Rat.div_def]
+  exact Rat.mul_pos (Rat.mul_pos K.G_pos K.hbar_pos)
+    (Rat.inv_pos.mpr (Rat.pow_pos K.c_pos))
+
+end Constants
+
+/-- Timing of two events to accuracy `Δt`, with energy spread `ΔE`
+localized in a region of radius `L`. -/
+structure Timing (K : Constants) where
+  Δt : Rat
+  ΔE : Rat
+  L : Rat
+  Δt_pos : 0 < Δt
+  ΔE_pos : 0 < ΔE
+  L_pos : 0 < L
+  /-- Mandelstam–Tamm: resolving time to `Δt` costs energy `ΔE Δt ≥ ℏ / 2`. -/
+  mandelstam_tamm : K.hbar / 2 ≤ ΔE * Δt
+  /-- The region that fixes causal order is at most one light-travel distance. -/
+  localization : L ≤ K.c * Δt
+
+namespace Timing
+
+/-- Weak-field Einstein equation: `|δg₀₀| = 2 G ΔE / (c⁴ L)`. -/
+def metricShift (K : Constants) (T : Timing K) : Rat :=
+  2 * K.G * T.ΔE / (K.c ^ 4 * T.L)
+
+/-- Gravitational jitter in the time separation: `Δτ = |δg₀₀| Δt`. -/
+def timeJitter (K : Constants) (T : Timing K) : Rat :=
+  T.metricShift K * T.Δt
+
+/-- The order of the two events is indefinite when `|δg₀₀| ≥ 1`. -/
+def orderIndefinite (K : Constants) (T : Timing K) : Prop :=
+  1 ≤ T.metricShift K
+
+private theorem energy_ge_mandelstam (K : Constants) (T : Timing K) :
+    K.hbar / (2 * T.Δt) ≤ T.ΔE := by
+  have hhalf : (K.hbar / 2) / T.Δt ≤ T.ΔE :=
+    (Rat.le_mul_iff_div_le T.Δt_pos).mp T.mandelstam_tamm
+  rw [Rat.div_div_eq_div_mul] at hhalf
+  exact hhalf
+
+/-- Spreading the Mandelstam energy over at most one light-travel distance
+shifts the metric by at least `(tₚ / Δt)²`. -/
+theorem metricShift_ge_planck_ratio (K : Constants) (T : Timing K) :
+    K.planckTimeSq / T.Δt ^ 2 ≤ T.metricShift K := by
+  have hc4 : 0 < K.c ^ 4 := Rat.pow_pos K.c_pos
+  have hc5 : 0 < K.c ^ 5 := Rat.pow_pos K.c_pos
+  have hden : 0 < K.c ^ 4 * T.L := Rat.mul_pos hc4 T.L_pos
+  have hE := energy_ge_mandelstam K T
+  have htwo : 0 < (2 : Rat) := Rat.natCast_pos.mpr (Nat.succ_pos 1)
+  have hnum : 0 ≤ 2 * K.G := Rat.mul_nonneg (Rat.le_of_lt htwo) (Rat.le_of_lt K.G_pos)
+  have hfloor :
+      2 * K.G * (K.hbar / (2 * T.Δt)) / (K.c ^ 4 * T.L) ≤ T.metricShift K := by
+    unfold metricShift
+    exact Rat.div_le_div_of_le_num hden
+      (Rat.mul_le_mul_of_nonneg_left hE hnum)
+  have hcancel :
+      K.G * K.hbar / (T.Δt * (K.c ^ 4 * T.L))
+        = 2 * K.G * (K.hbar / (2 * T.Δt)) / (K.c ^ 4 * T.L) :=
+    (Rat.mandelstam_cancel (Rat.ne_of_gt T.Δt_pos)).symm
+  -- `L ≤ c Δt` enlarges the denominator, so the fraction drops.
+  have hden_le : T.Δt * (K.c ^ 4 * T.L) ≤ T.Δt * (K.c ^ 5 * T.Δt) := by
+    have hspread : K.c ^ 4 * T.L ≤ K.c ^ 4 * (K.c * T.Δt) :=
+      Rat.mul_le_mul_of_nonneg_left T.localization (Rat.le_of_lt hc4)
+    have hlight : K.c ^ 4 * (K.c * T.Δt) = K.c ^ 5 * T.Δt := by
+      calc K.c ^ 4 * (K.c * T.Δt)
+          = (K.c ^ 4 * K.c) * T.Δt := (Rat.mul_assoc _ _ _).symm
+        _ = K.c ^ 5 * T.Δt := by rw [← Rat.pow_succ]
+    rw [hlight] at hspread
+    exact Rat.mul_le_mul_of_nonneg_left hspread (Rat.le_of_lt T.Δt_pos)
+  have hden_pos : 0 < T.Δt * (K.c ^ 4 * T.L) := Rat.mul_pos T.Δt_pos hden
+  have hden_pos' : 0 < T.Δt * (K.c ^ 5 * T.Δt) :=
+    Rat.mul_pos T.Δt_pos (Rat.mul_pos hc5 T.Δt_pos)
+  have hnum_nonneg : 0 ≤ K.G * K.hbar :=
+    Rat.mul_nonneg (Rat.le_of_lt K.G_pos) (Rat.le_of_lt K.hbar_pos)
+  have hspread :
+      K.G * K.hbar / (T.Δt * (K.c ^ 5 * T.Δt))
+        ≤ K.G * K.hbar / (T.Δt * (K.c ^ 4 * T.L)) :=
+    Rat.div_le_div_of_le_den hnum_nonneg hden_pos hden_pos' hden_le
+  have hsq : T.Δt * (K.c ^ 5 * T.Δt) = K.c ^ 5 * T.Δt ^ 2 := by
+    calc T.Δt * (K.c ^ 5 * T.Δt)
+        = (T.Δt * K.c ^ 5) * T.Δt := (Rat.mul_assoc _ _ _).symm
+      _ = (K.c ^ 5 * T.Δt) * T.Δt := by rw [Rat.mul_comm T.Δt]
+      _ = K.c ^ 5 * (T.Δt * T.Δt) := Rat.mul_assoc _ _ _
+      _ = K.c ^ 5 * T.Δt ^ 2 := by rw [← Rat.sq]
+  have hplanck :
+      K.planckTimeSq / T.Δt ^ 2 = K.G * K.hbar / (K.c ^ 5 * T.Δt ^ 2) := by
+    unfold Constants.planckTimeSq
+    exact Rat.div_div_eq_div_mul
+  have hchain :
+      K.planckTimeSq / T.Δt ^ 2
+        ≤ 2 * K.G * (K.hbar / (2 * T.Δt)) / (K.c ^ 4 * T.L) := by
+    rw [hplanck, ← hsq, ← hcancel]
+    exact hspread
+  exact Rat.le_trans hchain hfloor
+
+/-- The jitter in the time separation is at least `tₚ² / Δt`. -/
+theorem timeJitter_ge_planck (K : Constants) (T : Timing K) :
+    K.planckTimeSq / T.Δt ≤ T.timeJitter K := by
+  unfold timeJitter
+  have h := metricShift_ge_planck_ratio K T
+  have hmul := Rat.mul_le_mul_of_nonneg_right h (Rat.le_of_lt T.Δt_pos)
+  have heq : K.planckTimeSq / T.Δt ^ 2 * T.Δt = K.planckTimeSq / T.Δt := by
+    rw [Rat.sq, Rat.div_sq_mul (Rat.ne_of_gt T.Δt_pos)]
+  rwa [heq] at hmul
+
+/-- A jitter that still fits inside the timing resolution forces `Δt² ≥ tₚ²`:
+the resolution is at least the Planck time. -/
+theorem resolution_ge_planck (K : Constants) (T : Timing K)
+    (h : T.timeJitter K ≤ T.Δt) :
+    K.planckTimeSq ≤ T.Δt ^ 2 := by
+  have hle : K.planckTimeSq / T.Δt ≤ T.Δt :=
+    Rat.le_trans (timeJitter_ge_planck K T) h
+  have hmul : K.planckTimeSq ≤ T.Δt * T.Δt := (Rat.div_le_iff T.Δt_pos).mp hle
+  rwa [← Rat.sq] at hmul
+
+/-- Timing finer than the Planck time makes the order of the two events indefinite. -/
+theorem order_indefinite_of_sub_planck (K : Constants) (T : Timing K)
+    (h : T.Δt ^ 2 ≤ K.planckTimeSq) :
+    T.orderIndefinite K := by
+  unfold orderIndefinite
+  have hdt2 : 0 < T.Δt ^ 2 := Rat.pow_pos T.Δt_pos
+  have hone : 1 ≤ K.planckTimeSq / T.Δt ^ 2 := (Rat.one_le_div_iff hdt2).mpr h
+  exact Rat.le_trans hone (metricShift_ge_planck_ratio K T)
+
+end Timing
+
+end Temporal
