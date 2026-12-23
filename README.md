@@ -1,0 +1,39 @@
+# temporal
+
+A Lean 4 proof that quantum time uncertainty is uncertainty in the order of events.
+
+A clock that resolves time to accuracy `Δt` carries an energy uncertainty (Mandelstam–Tamm). That energy, through the weak-field Einstein equation, shifts the metric that decides which of two events is earlier. The shift is at least `(tₚ / Δt)²`, and it is of order one when `Δt` reaches the Planck time.
+
+## What Lean checks
+
+`G`, `ℏ`, and `c` are positive rationals. The Planck time is carried as its square
+
+```text
+tₚ² = G ℏ / c⁵
+```
+
+so the argument stays inside `Rat`. Lean checks the inequality. Two physical laws are hypotheses on `Timing`:
+
+- Mandelstam–Tamm: `ΔE Δt ≥ ℏ / 2`
+- The region that fixes causal order is at most one light-travel distance, `L ≤ c Δt`
+
+The metric shift is the weak-field Einstein equation, `|δg₀₀| = 2 G ΔE / (c⁴ L)`.
+
+## Theorems
+
+All of these are in `Temporal/Order.lean`, namespace `Temporal.Timing`.
+
+| Theorem | Statement |
+| --- | --- |
+| `metricShift_ge_planck_ratio` | `\|δg₀₀\| ≥ tₚ² / Δt²` |
+| `timeJitter_ge_planck` | The jitter in the time separation is at least `tₚ² / Δt` |
+| `resolution_ge_planck` | A jitter that still fits inside the timing resolution forces `Δt² ≥ tₚ²` |
+| `order_indefinite_of_sub_planck` | If `Δt² ≤ tₚ²`, then `\|δg₀₀\| ≥ 1`, so the order of the two events is indefinite |
+
+## Build
+
+The toolchain is Lean `v4.37.1` (`lean-toolchain`). [elan](https://github.com/leanprover/elan) installs it. There is no Mathlib dependency.
+
+```sh
+lake build
+```
