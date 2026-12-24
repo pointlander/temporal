@@ -1210,6 +1210,249 @@ theorem null_timing_above_planck (K : Constants) (Δt : Rat)
     rw [hshift, Rat.one_mul, Rat.sub_self]
   exact ⟨T, rfl, hnull, htouch⟩
 
+/-- Above the Planck time one Mandelstam energy is a legal timing at three
+ordered radii. The tight radius is spacelike and its window crosses zero, the
+middle radius is null and its window touches zero, and the spread radius is
+timelike and its window stays positive. -/
+theorem orders_trichotomy_above_planck (K : Constants) (Δt : Rat)
+    (hΔ : 0 < Δt) (h : K.planckTimeSq < Δt ^ 2) :
+    ∃ Tspread Tnull Ttight : Timing K,
+      Tspread.Δt = Δt ∧ Tnull.Δt = Δt ∧ Ttight.Δt = Δt ∧
+      Tspread.ΔE = Tnull.ΔE ∧ Tnull.ΔE = Ttight.ΔE ∧
+      Ttight.L < Tnull.L ∧ Tnull.L < Tspread.L ∧
+      g00 (Tspread.metricShift K) * Tspread.Δt ^ 2 < 0 ∧
+      0 < Tspread.Δt - Tspread.timeJitter K ∧
+      g00 (Tnull.metricShift K) * Tnull.Δt ^ 2 = 0 ∧
+      Tnull.Δt - Tnull.timeJitter K = 0 ∧
+      0 < g00 (Ttight.metricShift K) * Ttight.Δt ^ 2 ∧
+      Ttight.Δt - Ttight.timeJitter K < 0 := by
+  have lt_of_lt_of_le {a b c : Rat} (hab : a < b) (hbc : b ≤ c) : a < c := by
+    have hne : a ≠ c := by
+      intro heq
+      exact (Rat.not_lt.mpr hbc) (by simpa [heq] using hab)
+    exact (Rat.lt_iff_le_and_ne).mpr ⟨Rat.le_trans (Rat.le_of_lt hab) hbc, hne⟩
+  have hdt : Δt ≠ 0 := Rat.ne_of_gt hΔ
+  have htwo : 0 < (2 : Rat) := Rat.natCast_pos.mpr (Nat.succ_pos 1)
+  have hone : (1 : Rat) < 2 := Rat.natCast_lt_natCast.mpr (Nat.lt_succ_self 1)
+  let ΔE : Rat := K.hbar / (2 * Δt)
+  have hEpos : 0 < ΔE := by
+    change 0 < K.hbar / (2 * Δt)
+    rw [Rat.div_def]
+    exact Rat.mul_pos K.hbar_pos (Rat.inv_pos.mpr (Rat.mul_pos htwo hΔ))
+  have hEeq : ΔE * Δt = K.hbar / 2 := by
+    change (K.hbar / (2 * Δt)) * Δt = K.hbar / 2
+    calc (K.hbar / (2 * Δt)) * Δt
+        = K.hbar * (2 * Δt)⁻¹ * Δt := by rw [Rat.div_def]
+      _ = K.hbar * ((2 * Δt)⁻¹ * Δt) := Rat.mul_assoc _ _ _
+      _ = K.hbar * ((Δt⁻¹ * (2 : Rat)⁻¹) * Δt) := by rw [Rat.inv_mul_rev]
+      _ = K.hbar * (Δt⁻¹ * ((2 : Rat)⁻¹ * Δt)) := by rw [Rat.mul_assoc]
+      _ = K.hbar * (Δt⁻¹ * (Δt * (2 : Rat)⁻¹)) := by rw [Rat.mul_comm ((2 : Rat)⁻¹) Δt]
+      _ = K.hbar * ((Δt⁻¹ * Δt) * (2 : Rat)⁻¹) := by
+          rw [← Rat.mul_assoc Δt⁻¹ Δt ((2 : Rat)⁻¹)]
+      _ = K.hbar * (1 * (2 : Rat)⁻¹) := by rw [Rat.inv_mul_cancel Δt hdt]
+      _ = K.hbar * (2 : Rat)⁻¹ := by rw [Rat.one_mul]
+      _ = K.hbar / 2 := by rw [← Rat.div_def]
+  let Tspread : Timing K := {
+    Δt := Δt
+    ΔE := ΔE
+    L := K.c * Δt
+    Δt_pos := hΔ
+    ΔE_pos := hEpos
+    L_pos := Rat.mul_pos K.c_pos hΔ
+    mandelstam_tamm := by
+      rw [hEeq]
+      exact Rat.le_refl
+    localization := Rat.le_refl
+  }
+  have hshiftSpread := metricShift_eq_of_saturated K Tspread hEeq rfl
+  have hltSpread : Tspread.metricShift K < 1 := by
+    rw [hshiftSpread]
+    refine (Rat.div_lt_iff (Rat.pow_pos hΔ)).mpr ?_
+    rw [Rat.one_mul]
+    exact h
+  have hinterval : g00 (Tspread.metricShift K) * Tspread.Δt ^ 2 < 0 := by
+    have hg : g00 (Tspread.metricShift K) < 0 := by
+      unfold g00
+      have hpos1 : 0 < 1 - Tspread.metricShift K := (Rat.lt_iff_sub_pos _ _).mp hltSpread
+      simpa [Rat.neg_zero] using Rat.neg_lt_neg hpos1
+    simpa [Rat.zero_mul] using Rat.mul_lt_mul_of_pos_right hg (Rat.pow_pos hΔ)
+  have hwindow : 0 < Tspread.Δt - Tspread.timeJitter K := by
+    unfold timeJitter
+    have hjitter : Tspread.metricShift K * Tspread.Δt < Tspread.Δt := by
+      simpa [Rat.one_mul] using Rat.mul_lt_mul_of_pos_right hltSpread hΔ
+    exact (Rat.lt_iff_sub_pos _ _).mp hjitter
+  let Lnull : Rat := K.c * K.planckTimeSq / Δt
+  have hLposNull : 0 < Lnull := by
+    change 0 < K.c * K.planckTimeSq / Δt
+    rw [Rat.div_def]
+    exact Rat.mul_pos (Rat.mul_pos K.c_pos K.planckTimeSq_pos) (Rat.inv_pos.mpr hΔ)
+  have hfracNull : K.planckTimeSq / Δt ≤ Δt := by
+    refine (Rat.div_le_iff hΔ).mpr ?_
+    rw [← Rat.sq]
+    exact Rat.le_of_lt h
+  have hlocNull : Lnull ≤ K.c * Δt := by
+    change K.c * K.planckTimeSq / Δt ≤ K.c * Δt
+    have heq : K.c * K.planckTimeSq / Δt = K.c * (K.planckTimeSq / Δt) := by
+      calc K.c * K.planckTimeSq / Δt
+          = (K.c * K.planckTimeSq) * Δt⁻¹ := by rw [Rat.div_def]
+        _ = K.c * (K.planckTimeSq * Δt⁻¹) := Rat.mul_assoc _ _ _
+        _ = K.c * (K.planckTimeSq / Δt) := by rw [← Rat.div_def]
+    rw [heq]
+    exact Rat.mul_le_mul_of_nonneg_left hfracNull (Rat.le_of_lt K.c_pos)
+  have hboundary : Lnull * Δt = K.c * K.planckTimeSq := by
+    change (K.c * K.planckTimeSq / Δt) * Δt = K.c * K.planckTimeSq
+    exact Rat.div_mul_cancel hdt
+  let Tnull : Timing K := {
+    Δt := Δt
+    ΔE := ΔE
+    L := Lnull
+    Δt_pos := hΔ
+    ΔE_pos := hEpos
+    L_pos := hLposNull
+    mandelstam_tamm := by
+      rw [hEeq]
+      exact Rat.le_refl
+    localization := hlocNull
+  }
+  have hshiftNull : Tnull.metricShift K = 1 := by
+    unfold metricShift
+    rw [shift_eq_planck_ratio K ΔE Δt Lnull hEeq hΔ, hboundary, Rat.div_def]
+    exact Rat.mul_inv_cancel _ (Rat.ne_of_gt (Rat.mul_pos K.c_pos K.planckTimeSq_pos))
+  have hnull : g00 (Tnull.metricShift K) * Tnull.Δt ^ 2 = 0 := by
+    rw [hshiftNull]
+    unfold g00
+    rw [Rat.sub_self, Rat.neg_zero, Rat.zero_mul]
+  have htouch : Tnull.Δt - Tnull.timeJitter K = 0 := by
+    unfold timeJitter
+    rw [hshiftNull, Rat.one_mul, Rat.sub_self]
+  let Ltight : Rat := K.c * K.planckTimeSq / (2 * Δt)
+  have hLposTight : 0 < Ltight := by
+    change 0 < K.c * K.planckTimeSq / (2 * Δt)
+    rw [Rat.div_def]
+    exact Rat.mul_pos (Rat.mul_pos K.c_pos K.planckTimeSq_pos)
+      (Rat.inv_pos.mpr (Rat.mul_pos htwo hΔ))
+  have hsq : 0 < Δt ^ 2 := Rat.pow_pos hΔ
+  have htwoSq : Δt ^ 2 < (2 : Rat) * Δt ^ 2 := by
+    simpa [Rat.one_mul] using Rat.mul_lt_mul_of_pos_right hone hsq
+  have hplanck : K.planckTimeSq < (2 : Rat) * Δt ^ 2 :=
+    lt_of_lt_of_le h (Rat.le_of_lt htwoSq)
+  have hfracTight : K.planckTimeSq / (2 * Δt) ≤ Δt := by
+    refine (Rat.div_le_iff (Rat.mul_pos htwo hΔ)).mpr ?_
+    have heq : Δt * (2 * Δt) = (2 : Rat) * Δt ^ 2 := by
+      calc Δt * (2 * Δt)
+          = (Δt * 2) * Δt := (Rat.mul_assoc _ _ _).symm
+        _ = (2 * Δt) * Δt := by rw [Rat.mul_comm Δt (2 : Rat)]
+        _ = 2 * (Δt * Δt) := Rat.mul_assoc _ _ _
+        _ = 2 * Δt ^ 2 := by rw [← Rat.sq]
+    rw [heq]
+    exact Rat.le_of_lt hplanck
+  have hlocTight : Ltight ≤ K.c * Δt := by
+    change K.c * K.planckTimeSq / (2 * Δt) ≤ K.c * Δt
+    have heq : K.c * K.planckTimeSq / (2 * Δt)
+        = K.c * (K.planckTimeSq / (2 * Δt)) := by
+      calc K.c * K.planckTimeSq / (2 * Δt)
+          = (K.c * K.planckTimeSq) * (2 * Δt)⁻¹ := by rw [Rat.div_def]
+        _ = K.c * (K.planckTimeSq * (2 * Δt)⁻¹) := Rat.mul_assoc _ _ _
+        _ = K.c * (K.planckTimeSq / (2 * Δt)) := by rw [← Rat.div_def]
+    rw [heq]
+    exact Rat.mul_le_mul_of_nonneg_left hfracTight (Rat.le_of_lt K.c_pos)
+  have hden : Ltight * Δt = K.c * K.planckTimeSq / 2 := by
+    change (K.c * K.planckTimeSq / (2 * Δt)) * Δt = K.c * K.planckTimeSq / 2
+    calc (K.c * K.planckTimeSq / (2 * Δt)) * Δt
+        = (K.c * K.planckTimeSq) * (2 * Δt)⁻¹ * Δt := by rw [Rat.div_def]
+      _ = (K.c * K.planckTimeSq) * ((2 * Δt)⁻¹ * Δt) := Rat.mul_assoc _ _ _
+      _ = (K.c * K.planckTimeSq) * ((Δt⁻¹ * (2 : Rat)⁻¹) * Δt) := by rw [Rat.inv_mul_rev]
+      _ = (K.c * K.planckTimeSq) * (Δt⁻¹ * ((2 : Rat)⁻¹ * Δt)) := by
+          rw [Rat.mul_assoc Δt⁻¹ ((2 : Rat)⁻¹) Δt]
+      _ = (K.c * K.planckTimeSq) * (Δt⁻¹ * (Δt * (2 : Rat)⁻¹)) := by
+          rw [Rat.mul_comm ((2 : Rat)⁻¹) Δt]
+      _ = (K.c * K.planckTimeSq) * ((Δt⁻¹ * Δt) * (2 : Rat)⁻¹) := by
+          rw [← Rat.mul_assoc Δt⁻¹ Δt ((2 : Rat)⁻¹)]
+      _ = (K.c * K.planckTimeSq) * (1 * (2 : Rat)⁻¹) := by rw [Rat.inv_mul_cancel Δt hdt]
+      _ = (K.c * K.planckTimeSq) * (2 : Rat)⁻¹ := by rw [Rat.one_mul]
+      _ = K.c * K.planckTimeSq / 2 := by rw [← Rat.div_def]
+  have ha : K.c * K.planckTimeSq ≠ 0 :=
+    Rat.ne_of_gt (Rat.mul_pos K.c_pos K.planckTimeSq_pos)
+  have hinv : (K.c * K.planckTimeSq / 2)⁻¹ = (2 : Rat) * (K.c * K.planckTimeSq)⁻¹ := by
+    rw [Rat.div_def, Rat.inv_mul_rev, Rat.inv_inv]
+  have hraw : 2 * K.G * ΔE / (K.c ^ 4 * Ltight) = 2 := by
+    rw [shift_eq_planck_ratio K ΔE Δt Ltight hEeq hΔ, hden]
+    calc K.c * K.planckTimeSq / (K.c * K.planckTimeSq / 2)
+        = (K.c * K.planckTimeSq) * (K.c * K.planckTimeSq / 2)⁻¹ := by rw [Rat.div_def]
+      _ = (K.c * K.planckTimeSq) * ((2 : Rat) * (K.c * K.planckTimeSq)⁻¹) := by rw [hinv]
+      _ = ((K.c * K.planckTimeSq) * (2 : Rat)) * (K.c * K.planckTimeSq)⁻¹ :=
+          (Rat.mul_assoc _ _ _).symm
+      _ = ((2 : Rat) * (K.c * K.planckTimeSq)) * (K.c * K.planckTimeSq)⁻¹ := by
+          rw [Rat.mul_comm (K.c * K.planckTimeSq)]
+      _ = (2 : Rat) * ((K.c * K.planckTimeSq) * (K.c * K.planckTimeSq)⁻¹) := Rat.mul_assoc _ _ _
+      _ = (2 : Rat) * 1 := by rw [Rat.mul_inv_cancel _ ha]
+      _ = 2 := by rw [Rat.mul_one]
+  let Ttight : Timing K := {
+    Δt := Δt
+    ΔE := ΔE
+    L := Ltight
+    Δt_pos := hΔ
+    ΔE_pos := hEpos
+    L_pos := hLposTight
+    mandelstam_tamm := by
+      rw [hEeq]
+      exact Rat.le_refl
+    localization := hlocTight
+  }
+  have hshiftTight : Ttight.metricShift K = 2 := by
+    unfold metricShift
+    exact hraw
+  have hspace : 0 < g00 (Ttight.metricShift K) * Ttight.Δt ^ 2 := by
+    have hsub : (1 : Rat) - 2 < 0 := by
+      have heq : (1 : Rat) - 2 = -((2 : Rat) - 1) := by
+        rw [Rat.sub_eq_add_neg, Rat.sub_eq_add_neg, Rat.neg_add, Rat.neg_neg, Rat.add_comm]
+      rw [heq, ← Rat.neg_zero]
+      exact Rat.neg_lt_neg ((Rat.lt_iff_sub_pos _ _).mp hone)
+    have hg : 0 < g00 (Ttight.metricShift K) := by
+      unfold g00
+      rw [hshiftTight, ← Rat.neg_zero]
+      exact Rat.neg_lt_neg hsub
+    exact Rat.mul_pos hg (Rat.pow_pos hΔ)
+  have hrev : Ttight.Δt - Ttight.timeJitter K < 0 := by
+    unfold timeJitter
+    rw [hshiftTight]
+    have hltJitter : Δt < (2 : Rat) * Δt := by
+      simpa [Rat.one_mul] using Rat.mul_lt_mul_of_pos_right hone hΔ
+    have heq : Δt - (2 : Rat) * Δt = -((2 : Rat) * Δt - Δt) := by
+      rw [Rat.sub_eq_add_neg, Rat.sub_eq_add_neg, Rat.neg_add, Rat.neg_neg, Rat.add_comm]
+    rw [heq, ← Rat.neg_zero]
+    exact Rat.neg_lt_neg ((Rat.lt_iff_sub_pos _ _).mp hltJitter)
+  have hltTight : Ttight.L < Tnull.L := by
+    change K.c * K.planckTimeSq / (2 * Δt) < K.c * K.planckTimeSq / Δt
+    refine (Rat.div_lt_iff (Rat.mul_pos htwo hΔ)).mpr ?_
+    have heq : (K.c * K.planckTimeSq / Δt) * (2 * Δt) = (2 : Rat) * (K.c * K.planckTimeSq) := by
+      calc (K.c * K.planckTimeSq / Δt) * (2 * Δt)
+          = (K.c * K.planckTimeSq) * Δt⁻¹ * (2 * Δt) := by rw [Rat.div_def]
+        _ = (K.c * K.planckTimeSq) * (Δt⁻¹ * (2 * Δt)) := Rat.mul_assoc _ _ _
+        _ = (K.c * K.planckTimeSq) * (Δt⁻¹ * (Δt * 2)) := by rw [Rat.mul_comm (2 : Rat) Δt]
+        _ = (K.c * K.planckTimeSq) * ((Δt⁻¹ * Δt) * 2) := by
+            rw [← Rat.mul_assoc Δt⁻¹ Δt (2 : Rat)]
+        _ = (K.c * K.planckTimeSq) * (1 * 2) := by rw [Rat.inv_mul_cancel Δt hdt]
+        _ = (K.c * K.planckTimeSq) * 2 := by rw [Rat.one_mul]
+        _ = 2 * (K.c * K.planckTimeSq) := by rw [Rat.mul_comm]
+    rw [heq]
+    have hpos : 0 < K.c * K.planckTimeSq := Rat.mul_pos K.c_pos K.planckTimeSq_pos
+    simpa [Rat.one_mul] using Rat.mul_lt_mul_of_pos_right hone hpos
+  have hltNull : Tnull.L < Tspread.L := by
+    change K.c * K.planckTimeSq / Δt < K.c * Δt
+    refine (Rat.div_lt_iff hΔ).mpr ?_
+    have heq : (K.c * Δt) * Δt = K.c * Δt ^ 2 := by
+      calc (K.c * Δt) * Δt
+          = K.c * (Δt * Δt) := Rat.mul_assoc _ _ _
+        _ = K.c * Δt ^ 2 := by rw [← Rat.sq]
+    rw [heq]
+    have hleft : K.c * K.planckTimeSq = K.planckTimeSq * K.c := Rat.mul_comm _ _
+    have hright : K.c * Δt ^ 2 = Δt ^ 2 * K.c := Rat.mul_comm _ _
+    rw [hleft, hright]
+    exact Rat.mul_lt_mul_of_pos_right h K.c_pos
+  exact ⟨Tspread, Tnull, Ttight, rfl, rfl, rfl, rfl, rfl, hltTight, hltNull,
+    hinterval, hwindow, hnull, htouch, hspace, hrev⟩
+
 end Timing
 
 end Temporal
