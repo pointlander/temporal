@@ -394,6 +394,33 @@ theorem clock_interval_not_timelike (K : Constants) (T : Timing K)
     simpa [orderIndefinite] using order_indefinite_of_sub_planck K T h
   exact Rat.mul_nonneg (g00_nonneg_of_shift hshift) (Rat.le_of_lt (Rat.pow_pos T.Δt_pos))
 
+/-- Strictly below the Planck time the coordinate-time separation is spacelike. -/
+theorem interval_spacelike_below_planck (K : Constants) (T : Timing K)
+    (h : T.Δt ^ 2 < K.planckTimeSq) :
+    0 < g00 (T.metricShift K) * T.Δt ^ 2 := by
+  have lt_of_lt_of_le {a b c : Rat} (hab : a < b) (hbc : b ≤ c) : a < c := by
+    have hne : a ≠ c := by
+      intro heq
+      exact (Rat.not_lt.mpr hbc) (by simpa [heq] using hab)
+    exact (Rat.lt_iff_le_and_ne).mpr ⟨Rat.le_trans (Rat.le_of_lt hab) hbc, hne⟩
+  have hdt2 : 0 < T.Δt ^ 2 := Rat.pow_pos T.Δt_pos
+  have hratio : 1 < K.planckTimeSq / T.Δt ^ 2 := by
+    refine (Rat.lt_div_iff hdt2).mpr ?_
+    rw [Rat.one_mul]
+    exact h
+  have hshift : 1 < T.metricShift K :=
+    lt_of_lt_of_le hratio (metricShift_ge_planck_ratio K T)
+  have hsub : 1 - T.metricShift K < 0 := by
+    have heq : 1 - T.metricShift K = -(T.metricShift K - 1) := by
+      rw [Rat.sub_eq_add_neg, Rat.sub_eq_add_neg, Rat.neg_add, Rat.neg_neg, Rat.add_comm]
+    rw [heq, ← Rat.neg_zero]
+    exact Rat.neg_lt_neg ((Rat.lt_iff_sub_pos _ _).mp hshift)
+  have hg : 0 < g00 (T.metricShift K) := by
+    unfold g00
+    rw [← Rat.neg_zero]
+    exact Rat.neg_lt_neg hsub
+  exact Rat.mul_pos hg hdt2
+
 /-- `|δg₀₀| = 2 G ΔE / (c⁴ L)` equals `c tₚ² / (L Δt)` on the Mandelstam floor. -/
 private theorem shift_eq_planck_ratio (K : Constants) (ΔE Δt L : Rat)
     (hE : ΔE * Δt = K.hbar / 2) (ht : 0 < Δt) :
