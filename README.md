@@ -54,6 +54,7 @@ All of these are in `Temporal/Order.lean`, namespace `Temporal.Timing`.
 | `saturated_spread_order_by_planck` | For a Mandelstam-floor timing spread over `L = c Δt`, `Δt²` against `tₚ²` decides the order: spacelike with a crossing window below, null with a window that touches zero at equality, and timelike with one order above |
 | `saturated_spread_order_iff_planck` | For that same clock, `Δt²` against `tₚ²` is equivalent to the gravitational order: spacelike with a crossing window, null with a window that touches zero, or timelike with one order |
 | `distortion_bridges_scales` | For a Mandelstam-floor timing spread over `L = c Δt`, the gravitational `g₀₀` equals `-(1 - tₚ²/Δt²)`: positive below the Planck time, zero at it, and negative above it |
+| `order_by_distortion` | For every timing, `\|δg₀₀\|` against 1 decides the sign of `g₀₀`, the sign of `Δt − Δτ`, and whether the order is indefinite |
 | `interval_splits` | The same Mandelstam energy at two radii makes the separation non-timelike nearby and timelike farther out |
 | `superposition_exists` | For every positive timing, some Mandelstam source at two radii realizes both causal characters |
 | `branch_orders_differ` | The nearer branch is null and the farther branch is timelike, so the events have no single order |

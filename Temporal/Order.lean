@@ -2230,6 +2230,104 @@ theorem distortion_bridges_scales (K : Constants) (T : Timing K)
     exact (Rat.mul_lt_mul_right hdt2).mp hneg
   exact ⟨heq, hbelow, hon, habove⟩
 
+/-- For every timing the distortion `|δg₀₀|` is the whole model. Comparing it
+with 1 decides the sign of `g₀₀`, the sign of `Δt − Δτ`, and whether the order
+is indefinite. -/
+theorem order_by_distortion (K : Constants) (T : Timing K) :
+    (T.metricShift K < 1 ↔
+      g00 (T.metricShift K) < 0 ∧
+        0 < T.Δt - T.timeJitter K ∧
+        ¬ T.orderIndefinite K) ∧
+    (T.metricShift K = 1 ↔
+      g00 (T.metricShift K) = 0 ∧
+        T.Δt - T.timeJitter K = 0 ∧
+        T.orderIndefinite K) ∧
+    (1 < T.metricShift K ↔
+      0 < g00 (T.metricShift K) ∧
+        T.Δt - T.timeJitter K < 0 ∧
+        T.orderIndefinite K) := by
+  have hg_neg : g00 (T.metricShift K) < 0 ↔ T.metricShift K < 1 := by
+    unfold g00
+    rw [Rat.neg_sub, Rat.sub_lt_iff, Rat.zero_add]
+  have hg_zero : g00 (T.metricShift K) = 0 ↔ T.metricShift K = 1 := by
+    unfold g00
+    rw [Rat.neg_sub]
+    constructor
+    · intro h
+      have hsum := congrArg (· + 1) h
+      simpa [Rat.sub_add_cancel, Rat.zero_add] using hsum
+    · intro h
+      rw [h, Rat.sub_self]
+  have hg_pos : 0 < g00 (T.metricShift K) ↔ 1 < T.metricShift K := by
+    unfold g00
+    rw [Rat.neg_sub]
+    exact (Rat.lt_iff_sub_pos 1 (T.metricShift K)).symm
+  have hwindow_pos : 0 < T.Δt - T.timeJitter K ↔ T.metricShift K < 1 := by
+    unfold timeJitter
+    have hsub : 0 < T.Δt - T.metricShift K * T.Δt ↔ T.metricShift K * T.Δt < T.Δt :=
+      (Rat.lt_iff_sub_pos (T.metricShift K * T.Δt) T.Δt).symm
+    have hone : T.metricShift K * T.Δt < T.Δt ↔ T.metricShift K * T.Δt < 1 * T.Δt := by
+      rw [Rat.one_mul]
+    have hmul : T.metricShift K * T.Δt < 1 * T.Δt ↔ T.metricShift K < 1 :=
+      Rat.mul_lt_mul_right T.Δt_pos
+    exact (hsub.trans hone).trans hmul
+  have hmul_eq : T.metricShift K * T.Δt = 1 * T.Δt ↔ T.metricShift K = 1 := by
+    have h1 : T.metricShift K * T.Δt = 1 * T.Δt ↔
+        T.metricShift K * T.Δt ≤ 1 * T.Δt ∧ 1 * T.Δt ≤ T.metricShift K * T.Δt :=
+      Rat.le_antisymm_iff
+    have h2 : T.metricShift K * T.Δt ≤ 1 * T.Δt ∧ 1 * T.Δt ≤ T.metricShift K * T.Δt ↔
+        T.metricShift K ≤ 1 ∧ 1 ≤ T.metricShift K := by
+      rw [Rat.mul_le_mul_right_iff T.Δt_pos, Rat.mul_le_mul_right_iff T.Δt_pos]
+    have h3 : T.metricShift K ≤ 1 ∧ 1 ≤ T.metricShift K ↔ T.metricShift K = 1 :=
+      Rat.le_antisymm_iff.symm
+    exact (h1.trans h2).trans h3
+  have hwindow_eq : T.Δt - T.timeJitter K = 0 ↔ T.metricShift K = 1 := by
+    unfold timeJitter
+    have hdiff : T.Δt - T.metricShift K * T.Δt = 0 ↔ T.Δt = T.metricShift K * T.Δt := by
+      constructor
+      · intro h
+        have hsum := congrArg (· + T.metricShift K * T.Δt) h
+        simpa [Rat.sub_add_cancel, Rat.zero_add] using hsum
+      · intro h
+        rw [← h, Rat.sub_self]
+    have hcancel : T.Δt = T.metricShift K * T.Δt ↔ T.metricShift K = 1 := by
+      have hflip : T.Δt = T.metricShift K * T.Δt ↔ T.metricShift K * T.Δt = 1 * T.Δt := by
+        rw [Rat.one_mul]
+        exact Iff.intro Eq.symm Eq.symm
+      exact hflip.trans hmul_eq
+    exact hdiff.trans hcancel
+  have hwindow_neg : T.Δt - T.timeJitter K < 0 ↔ 1 < T.metricShift K := by
+    unfold timeJitter
+    have hsub : T.Δt - T.metricShift K * T.Δt < 0 ↔ T.Δt < T.metricShift K * T.Δt := by
+      rw [Rat.sub_lt_iff, Rat.zero_add]
+    have hone : T.Δt < T.metricShift K * T.Δt ↔ 1 * T.Δt < T.metricShift K * T.Δt := by
+      rw [Rat.one_mul]
+    have hmul : 1 * T.Δt < T.metricShift K * T.Δt ↔ 1 < T.metricShift K :=
+      Rat.mul_lt_mul_right T.Δt_pos
+    exact (hsub.trans hone).trans hmul
+  have hdefinite : ¬ T.orderIndefinite K ↔ T.metricShift K < 1 := by
+    unfold orderIndefinite
+    exact Rat.not_le
+  have hindef : T.orderIndefinite K ↔ 1 ≤ T.metricShift K := by
+    unfold orderIndefinite
+    exact Iff.rfl
+  refine ⟨?_, ?_, ?_⟩
+  · constructor
+    · intro h
+      exact ⟨hg_neg.mpr h, hwindow_pos.mpr h, hdefinite.mpr h⟩
+    · intro h
+      exact hg_neg.mp h.1
+  · constructor
+    · intro h
+      exact ⟨hg_zero.mpr h, hwindow_eq.mpr h, hindef.mpr (h.symm ▸ Rat.le_refl)⟩
+    · intro h
+      exact hg_zero.mp h.1
+  · constructor
+    · intro h
+      exact ⟨hg_pos.mpr h, hwindow_neg.mpr h, hindef.mpr (Rat.le_of_lt h)⟩
+    · intro h
+      exact hg_pos.mp h.1
+
 end Timing
 
 end Temporal
