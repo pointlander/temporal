@@ -2193,6 +2193,43 @@ theorem saturated_spread_order_iff_planck (K : Constants) (T : Timing K)
           rw [hnull.1] at hlt
           exact False.elim (Rat.lt_irrefl hlt)
 
+/-- A Mandelstam-floor timing spread over one light-travel distance distorts
+spacetime by one factor. The gravitational `g₀₀` equals `-(1 - tₚ²/Δt²)`, so
+the distortion read from the quantum timing and the distortion in the metric
+are the same quantity. It is positive below the Planck time, zero at it, and
+negative above it. -/
+theorem distortion_bridges_scales (K : Constants) (T : Timing K)
+    (hE : T.ΔE * T.Δt = K.hbar / 2)
+    (hL : T.L = K.c * T.Δt) :
+    g00 (T.metricShift K) = -(1 - K.planckTimeSq / T.Δt ^ 2) ∧
+    (T.Δt ^ 2 < K.planckTimeSq → 0 < g00 (T.metricShift K)) ∧
+    (T.Δt ^ 2 = K.planckTimeSq → g00 (T.metricShift K) = 0) ∧
+    (K.planckTimeSq < T.Δt ^ 2 → g00 (T.metricShift K) < 0) := by
+  have hshift := metricShift_eq_of_saturated K T hE hL
+  have heq : g00 (T.metricShift K) = -(1 - K.planckTimeSq / T.Δt ^ 2) := by
+    unfold g00
+    rw [hshift]
+  have hfwd := saturated_spread_order_by_planck K T hE hL
+  have hdt2 : 0 < T.Δt ^ 2 := Rat.pow_pos T.Δt_pos
+  have hdt2ne : T.Δt ^ 2 ≠ 0 := Rat.ne_of_gt hdt2
+  have hbelow : T.Δt ^ 2 < K.planckTimeSq → 0 < g00 (T.metricShift K) := by
+    intro h
+    have hpos : 0 < g00 (T.metricShift K) * T.Δt ^ 2 := (hfwd.1 h).1
+    rw [← Rat.zero_mul (T.Δt ^ 2)] at hpos
+    exact (Rat.mul_lt_mul_right hdt2).mp hpos
+  have hon : T.Δt ^ 2 = K.planckTimeSq → g00 (T.metricShift K) = 0 := by
+    intro h
+    have hzero : g00 (T.metricShift K) * T.Δt ^ 2 = 0 := (hfwd.2.1 h).1
+    rcases (Rat.mul_eq_zero).mp hzero with hg | hdt
+    · exact hg
+    · exact False.elim (hdt2ne hdt)
+  have habove : K.planckTimeSq < T.Δt ^ 2 → g00 (T.metricShift K) < 0 := by
+    intro h
+    have hneg : g00 (T.metricShift K) * T.Δt ^ 2 < 0 := (hfwd.2.2 h).1
+    rw [← Rat.zero_mul (T.Δt ^ 2)] at hneg
+    exact (Rat.mul_lt_mul_right hdt2).mp hneg
+  exact ⟨heq, hbelow, hon, habove⟩
+
 end Timing
 
 end Temporal
