@@ -433,6 +433,65 @@ theorem interval_splits (K : Constants) (ΔE Δt Lnear Lfar : Rat)
     simpa [Rat.zero_mul] using Rat.mul_lt_mul_of_pos_right hfarG hdt2
   exact ⟨hnearInterval, hfarInterval⟩
 
+/-- For every positive timing there is a Mandelstam source at two radii that
+put the same separation on opposite sides of the null boundary. -/
+theorem superposition_exists (K : Constants) (Δt : Rat) (ht : 0 < Δt) :
+    ∃ ΔE Lnear Lfar,
+      ΔE * Δt = K.hbar / 2 ∧
+      0 < Lnear ∧ 0 < Lfar ∧
+      0 ≤ g00 (2 * K.G * ΔE / (K.c ^ 4 * Lnear)) * Δt ^ 2 ∧
+      g00 (2 * K.G * ΔE / (K.c ^ 4 * Lfar)) * Δt ^ 2 < 0 := by
+  let ΔE : Rat := K.hbar / (2 * Δt)
+  let Lnear : Rat := K.c * K.planckTimeSq / Δt
+  let Lfar : Rat := Lnear + 1
+  have hdt : Δt ≠ 0 := Rat.ne_of_gt ht
+  have hE : ΔE * Δt = K.hbar / 2 := by
+    change (K.hbar / (2 * Δt)) * Δt = K.hbar / 2
+    calc (K.hbar / (2 * Δt)) * Δt
+        = K.hbar * (2 * Δt)⁻¹ * Δt := by rw [Rat.div_def]
+      _ = K.hbar * ((2 * Δt)⁻¹ * Δt) := Rat.mul_assoc _ _ _
+      _ = K.hbar * ((Δt⁻¹ * (2 : Rat)⁻¹) * Δt) := by rw [Rat.inv_mul_rev]
+      _ = K.hbar * (Δt⁻¹ * ((2 : Rat)⁻¹ * Δt)) := by rw [Rat.mul_assoc]
+      _ = K.hbar * (Δt⁻¹ * (Δt * (2 : Rat)⁻¹)) := by rw [Rat.mul_comm ((2 : Rat)⁻¹) Δt]
+      _ = K.hbar * ((Δt⁻¹ * Δt) * (2 : Rat)⁻¹) := by
+          rw [← Rat.mul_assoc Δt⁻¹ Δt ((2 : Rat)⁻¹)]
+      _ = K.hbar * (1 * (2 : Rat)⁻¹) := by rw [Rat.inv_mul_cancel Δt hdt]
+      _ = K.hbar * (2 : Rat)⁻¹ := by rw [Rat.one_mul]
+      _ = K.hbar / 2 := by rw [← Rat.div_def]
+  have hLnear : 0 < Lnear := by
+    change 0 < K.c * K.planckTimeSq / Δt
+    rw [Rat.div_def]
+    exact Rat.mul_pos (Rat.mul_pos K.c_pos K.planckTimeSq_pos) (Rat.inv_pos.mpr ht)
+  have hLfar : 0 < Lfar := by
+    change 0 < K.c * K.planckTimeSq / Δt + 1
+    have hm1 : (-1 : Rat) < 0 := by
+      rw [← Rat.neg_zero]
+      exact Rat.neg_lt_neg (Rat.natCast_pos.mpr (Nat.succ_pos 0))
+    have hne : (-1 : Rat) ≠ K.c * K.planckTimeSq / Δt := by
+      intro h
+      exact (Rat.not_lt.mpr (Rat.le_of_lt hm1)) (by simpa [h] using hLnear)
+    have hlt : (-1 : Rat) < K.c * K.planckTimeSq / Δt :=
+      (Rat.lt_iff_le_and_ne).mpr ⟨Rat.le_trans (Rat.le_of_lt hm1) (Rat.le_of_lt hLnear), hne⟩
+    simpa [Rat.neg_add_cancel] using (Rat.add_lt_add_right (c := (1 : Rat))).mpr hlt
+  have hclose : Lnear * Δt ≤ K.c * K.planckTimeSq := by
+    change (K.c * K.planckTimeSq / Δt) * Δt ≤ K.c * K.planckTimeSq
+    rw [Rat.div_mul_cancel hdt]
+    exact Rat.le_refl
+  have hdistant : K.c * K.planckTimeSq < Lfar * Δt := by
+    change K.c * K.planckTimeSq < (K.c * K.planckTimeSq / Δt + 1) * Δt
+    have hmul : (K.c * K.planckTimeSq / Δt) * Δt = K.c * K.planckTimeSq :=
+      Rat.div_mul_cancel hdt
+    have hexpand : (K.c * K.planckTimeSq / Δt + 1) * Δt = K.c * K.planckTimeSq + Δt := by
+      calc (K.c * K.planckTimeSq / Δt + 1) * Δt
+          = (K.c * K.planckTimeSq / Δt) * Δt + 1 * Δt := Rat.add_mul _ _ _
+        _ = (K.c * K.planckTimeSq / Δt) * Δt + Δt := by rw [Rat.one_mul]
+        _ = K.c * K.planckTimeSq + Δt := by rw [hmul]
+    rw [hexpand]
+    simpa [Rat.zero_add, Rat.add_comm Δt] using
+      (Rat.add_lt_add_right (c := K.c * K.planckTimeSq)).mpr ht
+  have hsplit := interval_splits K ΔE Δt Lnear Lfar hE ht hLnear hLfar hclose hdistant
+  exact ⟨ΔE, Lnear, Lfar, hE, hLnear, hLfar, hsplit.1, hsplit.2⟩
+
 end Timing
 
 end Temporal
