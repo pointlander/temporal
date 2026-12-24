@@ -44,6 +44,7 @@ All of these are in `Temporal/Order.lean`, namespace `Temporal.Timing`.
 | `saturated_order_by_radius` | On the Mandelstam floor, `L Δt` against `c tₚ²` decides the character: spacelike with a crossing window inside, null with a window that touches zero on the boundary, and timelike with one order outside |
 | `order_indefinite_inside_boundary` | If `L Δt ≤ c tₚ²`, every timing has a non-timelike separation and jitter at least `Δt`, with no Mandelstam-floor hypothesis |
 | `order_reverses_inside_boundary` | If `L Δt < c tₚ²`, every timing is spacelike and its order window crosses zero, with no Mandelstam-floor hypothesis |
+| `excess_energy_reverses_on_boundary` | If `L Δt = c tₚ²` and `ΔE Δt > ℏ / 2`, the separation is spacelike and the order window crosses zero |
 | `interval_splits` | The same Mandelstam energy at two radii makes the separation non-timelike nearby and timelike farther out |
 | `superposition_exists` | For every positive timing, some Mandelstam source at two radii realizes both causal characters |
 | `branch_orders_differ` | The nearer branch is null and the farther branch is timelike, so the events have no single order |
