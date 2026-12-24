@@ -268,6 +268,25 @@ theorem clock_order_ambiguous (K : Constants) (T : Timing K)
   have hmul := Rat.mul_le_mul_of_nonneg_right hshift (Rat.le_of_lt T.Δt_pos)
   simpa [Rat.one_mul] using hmul
 
+/-- Any separation the clock cannot tell from `Δt` reaches both signs inside
+the jitter window: one side puts the first event earlier, the other later. -/
+theorem both_orders (K : Constants) (T : Timing K)
+    (h : T.Δt ^ 2 ≤ K.planckTimeSq) (τ : Rat)
+    (hτ : -T.Δt ≤ τ ∧ τ ≤ T.Δt) :
+    τ - T.timeJitter K ≤ 0 ∧ 0 ≤ τ + T.timeJitter K := by
+  have hΔ : T.Δt ≤ T.timeJitter K := clock_order_ambiguous K T h
+  have hleft : τ - T.timeJitter K ≤ 0 := by
+    rw [Rat.sub_right_le_iff_le_add, Rat.zero_add]
+    exact Rat.le_trans hτ.2 hΔ
+  have hlow : -T.timeJitter K ≤ τ :=
+    Rat.le_trans (Rat.neg_le_neg hΔ) hτ.1
+  have hright : 0 ≤ τ + T.timeJitter K := by
+    have : 0 - T.timeJitter K ≤ τ := by
+      rw [Rat.sub_eq_add_neg, Rat.zero_add]
+      exact hlow
+    exact (Rat.sub_right_le_iff_le_add).mp this
+  exact ⟨hleft, hright⟩
+
 end Timing
 
 end Temporal

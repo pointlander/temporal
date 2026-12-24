@@ -30,6 +30,7 @@ All of these are in `Temporal/Order.lean`, namespace `Temporal.Timing`.
 | `resolution_ge_planck` | A jitter that still fits inside the timing resolution forces `Δt² ≥ tₚ²` |
 | `order_indefinite_of_sub_planck` | If `Δt² ≤ tₚ²`, then `\|δg₀₀\| ≥ 1`, so the order of the two events is indefinite |
 | `clock_order_ambiguous` | If `Δt² ≤ tₚ²`, the jitter is at least `Δt`, so that separation is compatible with both orders |
+| `both_orders` | Any separation within `Δt` reaches both signs inside the jitter window |
 
 ## Build
 
