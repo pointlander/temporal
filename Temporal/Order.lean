@@ -632,6 +632,95 @@ theorem order_reversal_splits (K : Constants) (Δt : Rat) (ht : 0 < Δt) :
     (Rat.lt_iff_sub_pos _ _).mp hfarJitter
   exact ⟨W.ΔE, Lnear, W.Lfar, W.hE, hneg, hpos, hfar⟩
 
+/-- The branch whose order window contains both signs is spacelike.
+The branch whose window keeps one order is timelike. -/
+theorem reversal_is_spacelike (K : Constants) (Δt : Rat) (ht : 0 < Δt) :
+    ∃ ΔE Lnear Lfar,
+      ΔE * Δt = K.hbar / 2 ∧
+      Δt - (2 * K.G * ΔE / (K.c ^ 4 * Lnear)) * Δt < 0 ∧
+      0 < Δt + (2 * K.G * ΔE / (K.c ^ 4 * Lnear)) * Δt ∧
+      0 < g00 (2 * K.G * ΔE / (K.c ^ 4 * Lnear)) * Δt ^ 2 ∧
+      0 < Δt - (2 * K.G * ΔE / (K.c ^ 4 * Lfar)) * Δt ∧
+      g00 (2 * K.G * ΔE / (K.c ^ 4 * Lfar)) * Δt ^ 2 < 0 := by
+  let W := planckWitness K Δt ht
+  let Lnear : Rat := W.Lnear / 2
+  have hden : Lnear * Δt = K.c * K.planckTimeSq / 2 := by
+    change (W.Lnear / 2) * Δt = K.c * K.planckTimeSq / 2
+    calc (W.Lnear / 2) * Δt
+        = W.Lnear * (2 : Rat)⁻¹ * Δt := by rw [Rat.div_def]
+      _ = W.Lnear * ((2 : Rat)⁻¹ * Δt) := Rat.mul_assoc _ _ _
+      _ = W.Lnear * (Δt * (2 : Rat)⁻¹) := by rw [Rat.mul_comm ((2 : Rat)⁻¹) Δt]
+      _ = (W.Lnear * Δt) * (2 : Rat)⁻¹ := (Rat.mul_assoc _ _ _).symm
+      _ = (K.c * K.planckTimeSq) * (2 : Rat)⁻¹ := by rw [W.hBoundary]
+      _ = K.c * K.planckTimeSq / 2 := by rw [← Rat.div_def]
+  have ha : K.c * K.planckTimeSq ≠ 0 :=
+    Rat.ne_of_gt (Rat.mul_pos K.c_pos K.planckTimeSq_pos)
+  have hinv : (K.c * K.planckTimeSq / 2)⁻¹ = (2 : Rat) * (K.c * K.planckTimeSq)⁻¹ := by
+    rw [Rat.div_def, Rat.inv_mul_rev, Rat.inv_inv]
+  have hnearShift : 2 * K.G * W.ΔE / (K.c ^ 4 * Lnear) = 2 := by
+    rw [shift_eq_planck_ratio K W.ΔE Δt Lnear W.hE ht, hden]
+    calc K.c * K.planckTimeSq / (K.c * K.planckTimeSq / 2)
+        = (K.c * K.planckTimeSq) * (K.c * K.planckTimeSq / 2)⁻¹ := by rw [Rat.div_def]
+      _ = (K.c * K.planckTimeSq) * ((2 : Rat) * (K.c * K.planckTimeSq)⁻¹) := by rw [hinv]
+      _ = ((K.c * K.planckTimeSq) * (2 : Rat)) * (K.c * K.planckTimeSq)⁻¹ :=
+          (Rat.mul_assoc _ _ _).symm
+      _ = ((2 : Rat) * (K.c * K.planckTimeSq)) * (K.c * K.planckTimeSq)⁻¹ := by
+          rw [Rat.mul_comm (K.c * K.planckTimeSq)]
+      _ = (2 : Rat) * ((K.c * K.planckTimeSq) * (K.c * K.planckTimeSq)⁻¹) := Rat.mul_assoc _ _ _
+      _ = (2 : Rat) * 1 := by rw [Rat.mul_inv_cancel _ ha]
+      _ = 2 := by rw [Rat.mul_one]
+  have hjitter : (2 * K.G * W.ΔE / (K.c ^ 4 * Lnear)) * Δt = (2 : Rat) * Δt := by
+    rw [hnearShift]
+  have hltJitter : Δt < (2 : Rat) * Δt := by
+    have hone : (1 : Rat) < 2 := Rat.natCast_lt_natCast.mpr (Nat.lt_succ_self 1)
+    simpa [Rat.one_mul] using Rat.mul_lt_mul_of_pos_right hone ht
+  have hneg : Δt - (2 * K.G * W.ΔE / (K.c ^ 4 * Lnear)) * Δt < 0 := by
+    rw [hjitter]
+    have heq : Δt - (2 : Rat) * Δt = -((2 : Rat) * Δt - Δt) := by
+      rw [Rat.sub_eq_add_neg, Rat.sub_eq_add_neg, Rat.neg_add, Rat.neg_neg, Rat.add_comm]
+    rw [heq, ← Rat.neg_zero]
+    exact Rat.neg_lt_neg ((Rat.lt_iff_sub_pos _ _).mp hltJitter)
+  have hpos : 0 < Δt + (2 * K.G * W.ΔE / (K.c ^ 4 * Lnear)) * Δt := by
+    rw [hjitter]
+    have hpos2 : 0 < (2 : Rat) * Δt :=
+      Rat.mul_pos (Rat.natCast_pos.mpr (Nat.succ_pos 1)) ht
+    have hlt2 : (2 : Rat) * Δt < Δt + (2 : Rat) * Δt := by
+      simpa [Rat.zero_add] using (Rat.add_lt_add_right (c := (2 : Rat) * Δt)).mpr ht
+    have hne : (0 : Rat) ≠ Δt + (2 : Rat) * Δt := by
+      intro h
+      exact (Rat.not_lt.mpr (Rat.le_of_lt hpos2)) (by simpa [h] using hlt2)
+    exact (Rat.lt_iff_le_and_ne).mpr
+      ⟨Rat.le_trans (Rat.le_of_lt hpos2) (Rat.le_of_lt hlt2), hne⟩
+  have hnearSpace : 0 < g00 (2 * K.G * W.ΔE / (K.c ^ 4 * Lnear)) * Δt ^ 2 := by
+    have hone : (1 : Rat) < 2 := Rat.natCast_lt_natCast.mpr (Nat.lt_succ_self 1)
+    have hsub : (1 : Rat) - 2 < 0 := by
+      have heq : (1 : Rat) - 2 = -((2 : Rat) - 1) := by
+        rw [Rat.sub_eq_add_neg, Rat.sub_eq_add_neg, Rat.neg_add, Rat.neg_neg, Rat.add_comm]
+      rw [heq, ← Rat.neg_zero]
+      exact Rat.neg_lt_neg ((Rat.lt_iff_sub_pos _ _).mp hone)
+    have hg : 0 < g00 (2 * K.G * W.ΔE / (K.c ^ 4 * Lnear)) := by
+      unfold g00
+      rw [hnearShift, ← Rat.neg_zero]
+      exact Rat.neg_lt_neg hsub
+    exact Rat.mul_pos hg (Rat.pow_pos ht)
+  have hfarShift : 2 * K.G * W.ΔE / (K.c ^ 4 * W.Lfar) < 1 := by
+    rw [shift_eq_planck_ratio K W.ΔE Δt W.Lfar W.hE ht]
+    refine (Rat.div_lt_iff (Rat.mul_pos W.hFar ht)).mpr ?_
+    rw [Rat.one_mul]
+    exact W.hDistant
+  have hfarJitter : (2 * K.G * W.ΔE / (K.c ^ 4 * W.Lfar)) * Δt < Δt := by
+    simpa [Rat.one_mul] using Rat.mul_lt_mul_of_pos_right hfarShift ht
+  have hfar : 0 < Δt - (2 * K.G * W.ΔE / (K.c ^ 4 * W.Lfar)) * Δt :=
+    (Rat.lt_iff_sub_pos _ _).mp hfarJitter
+  have hfarTime : g00 (2 * K.G * W.ΔE / (K.c ^ 4 * W.Lfar)) * Δt ^ 2 < 0 := by
+    have hg : g00 (2 * K.G * W.ΔE / (K.c ^ 4 * W.Lfar)) < 0 := by
+      unfold g00
+      have hpos1 : 0 < 1 - 2 * K.G * W.ΔE / (K.c ^ 4 * W.Lfar) :=
+        (Rat.lt_iff_sub_pos _ _).mp hfarShift
+      simpa [Rat.neg_zero] using Rat.neg_lt_neg hpos1
+    simpa [Rat.zero_mul] using Rat.mul_lt_mul_of_pos_right hg (Rat.pow_pos ht)
+  exact ⟨W.ΔE, Lnear, W.Lfar, W.hE, hneg, hpos, hnearSpace, hfar, hfarTime⟩
+
 end Timing
 
 end Temporal

@@ -39,6 +39,7 @@ All of these are in `Temporal/Order.lean`, namespace `Temporal.Timing`.
 | `branch_orders_differ` | The nearer branch is null and the farther branch is timelike, so the events have no single order |
 | `order_window_splits` | The nearer jitter touches zero and the farther jitter stays positive, so only the nearer window meets both orders |
 | `order_reversal_splits` | Inside the boundary the nearer window contains both orders, while the farther window stays positive |
+| `reversal_is_spacelike` | The branch with both orders is spacelike, and the branch with one order is timelike |
 
 ## Build
 
