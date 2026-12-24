@@ -1940,6 +1940,89 @@ theorem excess_energy_reverses_outside (K : Constants) (Δt : Rat)
     exact Rat.neg_lt_neg ((Rat.lt_iff_sub_pos _ _).mp hltJitter)
   exact ⟨T, rfl, rfl, houtside, hpre, hspace, hrev⟩
 
+/-- For every timing the causal character is the comparison of `2 G ΔE` with
+`c⁴ L`. Below that threshold the separation is timelike and the window stays
+positive; on it the separation is null and the window touches zero; above it
+the separation is spacelike and the window crosses zero. -/
+theorem order_by_energy (K : Constants) (T : Timing K) :
+    (2 * K.G * T.ΔE < K.c ^ 4 * T.L →
+      g00 (T.metricShift K) * T.Δt ^ 2 < 0 ∧
+        0 < T.Δt - T.timeJitter K) ∧
+    (2 * K.G * T.ΔE = K.c ^ 4 * T.L →
+      g00 (T.metricShift K) * T.Δt ^ 2 = 0 ∧
+        T.Δt - T.timeJitter K = 0) ∧
+    (K.c ^ 4 * T.L < 2 * K.G * T.ΔE →
+      0 < g00 (T.metricShift K) * T.Δt ^ 2 ∧
+        T.Δt - T.timeJitter K < 0) := by
+  have hshift : T.metricShift K = 2 * K.G * T.ΔE / (K.c ^ 4 * T.L) := rfl
+  have hden : 0 < K.c ^ 4 * T.L := Rat.mul_pos (Rat.pow_pos K.c_pos) T.L_pos
+  have hdt2 : 0 < T.Δt ^ 2 := Rat.pow_pos T.Δt_pos
+  have hlow : 2 * K.G * T.ΔE < K.c ^ 4 * T.L →
+      g00 (T.metricShift K) * T.Δt ^ 2 < 0 ∧ 0 < T.Δt - T.timeJitter K := by
+    intro hLow
+    have hlt : T.metricShift K < 1 := by
+      rw [hshift]
+      refine (Rat.div_lt_iff hden).mpr ?_
+      rw [Rat.one_mul]
+      exact hLow
+    have hinterval : g00 (T.metricShift K) * T.Δt ^ 2 < 0 := by
+      have hg : g00 (T.metricShift K) < 0 := by
+        unfold g00
+        have hpos1 : 0 < 1 - T.metricShift K := (Rat.lt_iff_sub_pos _ _).mp hlt
+        simpa [Rat.neg_zero] using Rat.neg_lt_neg hpos1
+      simpa [Rat.zero_mul] using Rat.mul_lt_mul_of_pos_right hg hdt2
+    have hwindow : 0 < T.Δt - T.timeJitter K := by
+      unfold timeJitter
+      have hjitter : T.metricShift K * T.Δt < T.Δt := by
+        simpa [Rat.one_mul] using Rat.mul_lt_mul_of_pos_right hlt T.Δt_pos
+      exact (Rat.lt_iff_sub_pos _ _).mp hjitter
+    exact ⟨hinterval, hwindow⟩
+  have hon : 2 * K.G * T.ΔE = K.c ^ 4 * T.L →
+      g00 (T.metricShift K) * T.Δt ^ 2 = 0 ∧ T.Δt - T.timeJitter K = 0 := by
+    intro hOn
+    have hshift1 : T.metricShift K = 1 := by
+      rw [hshift, hOn, Rat.div_def]
+      exact Rat.mul_inv_cancel _ (Rat.ne_of_gt hden)
+    have hnull : g00 (T.metricShift K) * T.Δt ^ 2 = 0 := by
+      rw [hshift1]
+      unfold g00
+      rw [Rat.sub_self, Rat.neg_zero, Rat.zero_mul]
+    have htouch : T.Δt - T.timeJitter K = 0 := by
+      unfold timeJitter
+      rw [hshift1, Rat.one_mul, Rat.sub_self]
+    exact ⟨hnull, htouch⟩
+  have hhigh : K.c ^ 4 * T.L < 2 * K.G * T.ΔE →
+      0 < g00 (T.metricShift K) * T.Δt ^ 2 ∧ T.Δt - T.timeJitter K < 0 := by
+    intro hHigh
+    have hlt : 1 < T.metricShift K := by
+      rw [hshift]
+      refine (Rat.lt_div_iff hden).mpr ?_
+      rw [Rat.one_mul]
+      exact hHigh
+    have hspace : 0 < g00 (T.metricShift K) * T.Δt ^ 2 := by
+      have hsub : 1 - T.metricShift K < 0 := by
+        have hpos : 0 < T.metricShift K - 1 := (Rat.lt_iff_sub_pos _ _).mp hlt
+        have heq : 1 - T.metricShift K = -(T.metricShift K - 1) := by
+          rw [Rat.sub_eq_add_neg, Rat.sub_eq_add_neg, Rat.neg_add, Rat.neg_neg, Rat.add_comm]
+        rw [heq, ← Rat.neg_zero]
+        exact Rat.neg_lt_neg hpos
+      have hg : 0 < g00 (T.metricShift K) := by
+        unfold g00
+        rw [← Rat.neg_zero]
+        exact Rat.neg_lt_neg hsub
+      exact Rat.mul_pos hg hdt2
+    have hrev : T.Δt - T.timeJitter K < 0 := by
+      unfold timeJitter
+      have hltJitter : T.Δt < T.metricShift K * T.Δt := by
+        simpa [Rat.one_mul] using Rat.mul_lt_mul_of_pos_right hlt T.Δt_pos
+      have heq : T.Δt - T.metricShift K * T.Δt
+          = -(T.metricShift K * T.Δt - T.Δt) := by
+        rw [Rat.sub_eq_add_neg, Rat.sub_eq_add_neg, Rat.neg_add, Rat.neg_neg, Rat.add_comm]
+      rw [heq, ← Rat.neg_zero]
+      exact Rat.neg_lt_neg ((Rat.lt_iff_sub_pos _ _).mp hltJitter)
+    exact ⟨hspace, hrev⟩
+  exact ⟨hlow, hon, hhigh⟩
+
 end Timing
 
 end Temporal
