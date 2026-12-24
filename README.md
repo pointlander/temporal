@@ -33,6 +33,7 @@ All of these are in `Temporal/Order.lean`, namespace `Temporal.Timing`.
 | `order_indefinite_of_sub_planck` | If `Δt² ≤ tₚ²`, then `\|δg₀₀\| ≥ 1`, so the order of the two events is indefinite |
 | `clock_order_ambiguous` | If `Δt² ≤ tₚ²`, the jitter is at least `Δt`, so that separation is compatible with both orders |
 | `both_orders` | Any separation within `Δt` reaches both signs inside the jitter window |
+| `order_reverses_below_planck` | If `Δt² < tₚ²`, the clock's own jitter window runs below zero and above zero |
 | `clock_interval_not_timelike` | If `Δt² ≤ tₚ²`, then `g₀₀ Δt² ≥ 0`, so the coordinate-time separation is not timelike |
 | `interval_splits` | The same Mandelstam energy at two radii makes the separation non-timelike nearby and timelike farther out |
 | `superposition_exists` | For every positive timing, some Mandelstam source at two radii realizes both causal characters |

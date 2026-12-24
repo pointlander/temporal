@@ -350,6 +350,41 @@ theorem both_orders (K : Constants) (T : Timing K)
     exact (Rat.sub_right_le_iff_le_add).mp this
   exact ⟨hleft, hright⟩
 
+/-- Strictly below the Planck time the clock's own jitter reverses the order:
+the window around `Δt` runs below zero and above zero. -/
+theorem order_reverses_below_planck (K : Constants) (T : Timing K)
+    (h : T.Δt ^ 2 < K.planckTimeSq) :
+    T.Δt - T.timeJitter K < 0 ∧ 0 < T.Δt + T.timeJitter K := by
+  have lt_of_lt_of_le {a b c : Rat} (hab : a < b) (hbc : b ≤ c) : a < c := by
+    have hne : a ≠ c := by
+      intro heq
+      exact (Rat.not_lt.mpr hbc) (by simpa [heq] using hab)
+    exact (Rat.lt_iff_le_and_ne).mpr ⟨Rat.le_trans (Rat.le_of_lt hab) hbc, hne⟩
+  have hdt2 : 0 < T.Δt ^ 2 := Rat.pow_pos T.Δt_pos
+  have hratio : 1 < K.planckTimeSq / T.Δt ^ 2 := by
+    refine (Rat.lt_div_iff hdt2).mpr ?_
+    rw [Rat.one_mul]
+    exact h
+  have hshift : 1 < T.metricShift K :=
+    lt_of_lt_of_le hratio (metricShift_ge_planck_ratio K T)
+  unfold timeJitter
+  have hjitter : T.Δt < T.metricShift K * T.Δt := by
+    simpa [Rat.one_mul] using Rat.mul_lt_mul_of_pos_right hshift T.Δt_pos
+  have hleft : T.Δt - T.metricShift K * T.Δt < 0 := by
+    have heq : T.Δt - T.metricShift K * T.Δt = -(T.metricShift K * T.Δt - T.Δt) := by
+      rw [Rat.sub_eq_add_neg, Rat.sub_eq_add_neg, Rat.neg_add, Rat.neg_neg, Rat.add_comm]
+    rw [heq, ← Rat.neg_zero]
+    exact Rat.neg_lt_neg ((Rat.lt_iff_sub_pos _ _).mp hjitter)
+  have hshiftPos : 0 < T.metricShift K :=
+    lt_of_lt_of_le (Rat.natCast_pos.mpr (Nat.succ_pos 0)) (Rat.le_of_lt hshift)
+  have hjpos : 0 < T.metricShift K * T.Δt := Rat.mul_pos hshiftPos T.Δt_pos
+  have hlt2 : T.metricShift K * T.Δt < T.Δt + T.metricShift K * T.Δt := by
+    simpa [Rat.zero_add] using
+      (Rat.add_lt_add_right (c := T.metricShift K * T.Δt)).mpr T.Δt_pos
+  have hright : 0 < T.Δt + T.metricShift K * T.Δt :=
+    lt_of_lt_of_le hjpos (Rat.le_of_lt hlt2)
+  exact ⟨hleft, hright⟩
+
 /-- Below the Planck time the coordinate-time separation is null or spacelike.
 `g₀₀ Δt² ≥ 0`, so it no longer carries an earlier-later order. -/
 theorem clock_interval_not_timelike (K : Constants) (T : Timing K)
