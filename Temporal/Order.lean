@@ -540,6 +540,30 @@ theorem branch_orders_differ (K : Constants) (Δt : Rat) (ht : 0 < Δt) :
     hclose W.hDistant).2
   exact ⟨W.ΔE, W.Lnear, W.Lfar, W.hE, hnull, hfar⟩
 
+/-- The nearer jitter reaches exactly back to zero, so the two orders touch.
+The farther jitter stays short of `Δt`, so that window keeps a single order. -/
+theorem order_window_splits (K : Constants) (Δt : Rat) (ht : 0 < Δt) :
+    ∃ ΔE Lnear Lfar,
+      ΔE * Δt = K.hbar / 2 ∧
+      Δt - (2 * K.G * ΔE / (K.c ^ 4 * Lnear)) * Δt = 0 ∧
+      0 < Δt - (2 * K.G * ΔE / (K.c ^ 4 * Lfar)) * Δt := by
+  let W := planckWitness K Δt ht
+  have hnearShift : 2 * K.G * W.ΔE / (K.c ^ 4 * W.Lnear) = 1 := by
+    rw [shift_eq_planck_ratio K W.ΔE Δt W.Lnear W.hE ht, W.hBoundary, Rat.div_def]
+    exact Rat.mul_inv_cancel _ (Rat.ne_of_gt (Rat.mul_pos K.c_pos K.planckTimeSq_pos))
+  have hnear : Δt - (2 * K.G * W.ΔE / (K.c ^ 4 * W.Lnear)) * Δt = 0 := by
+    rw [hnearShift, Rat.one_mul, Rat.sub_self]
+  have hfarShift : 2 * K.G * W.ΔE / (K.c ^ 4 * W.Lfar) < 1 := by
+    rw [shift_eq_planck_ratio K W.ΔE Δt W.Lfar W.hE ht]
+    refine (Rat.div_lt_iff (Rat.mul_pos W.hFar ht)).mpr ?_
+    rw [Rat.one_mul]
+    exact W.hDistant
+  have hfarJitter : (2 * K.G * W.ΔE / (K.c ^ 4 * W.Lfar)) * Δt < Δt := by
+    simpa [Rat.one_mul] using Rat.mul_lt_mul_of_pos_right hfarShift ht
+  have hfar : 0 < Δt - (2 * K.G * W.ΔE / (K.c ^ 4 * W.Lfar)) * Δt :=
+    (Rat.lt_iff_sub_pos _ _).mp hfarJitter
+  exact ⟨W.ΔE, W.Lnear, W.Lfar, W.hE, hnear, hfar⟩
+
 end Timing
 
 end Temporal
