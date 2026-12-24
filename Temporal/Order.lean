@@ -2125,6 +2125,74 @@ theorem saturated_spread_order_by_planck (K : Constants) (T : Timing K)
     fun h => horder.2.1 (saturated_planck_on_threshold K T hE hL h),
     fun h => horder.1 (saturated_spread_below_threshold K T hE hL h)⟩
 
+/-- For the Mandelstam floor spread over one light-travel distance, the quantum
+comparison of the timing with the Planck time is the same criterion as the
+gravitational order. -/
+theorem saturated_spread_order_iff_planck (K : Constants) (T : Timing K)
+    (hE : T.ΔE * T.Δt = K.hbar / 2)
+    (hL : T.L = K.c * T.Δt) :
+    (T.Δt ^ 2 < K.planckTimeSq ↔
+      0 < g00 (T.metricShift K) * T.Δt ^ 2 ∧
+        T.Δt - T.timeJitter K < 0) ∧
+    (T.Δt ^ 2 = K.planckTimeSq ↔
+      g00 (T.metricShift K) * T.Δt ^ 2 = 0 ∧
+        T.Δt - T.timeJitter K = 0) ∧
+    (K.planckTimeSq < T.Δt ^ 2 ↔
+      g00 (T.metricShift K) * T.Δt ^ 2 < 0 ∧
+        0 < T.Δt - T.timeJitter K) := by
+  have hfwd := saturated_spread_order_by_planck K T hE hL
+  refine ⟨?_, ?_, ?_⟩
+  · constructor
+    · exact hfwd.1
+    · intro hrev
+      rcases @Rat.le_total (T.Δt ^ 2) K.planckTimeSq with hle | hge
+      · rcases (Rat.le_iff_lt_or_eq).mp hle with hlt | heq
+        · exact hlt
+        · have hnull := hfwd.2.1 heq
+          have hpos := hrev.1
+          rw [hnull.1] at hpos
+          exact False.elim (Rat.lt_irrefl hpos)
+      · rcases (Rat.le_iff_lt_or_eq).mp hge with hgt | heq
+        · have htime := hfwd.2.2 hgt
+          exact False.elim ((Rat.not_lt.mpr (Rat.le_of_lt htime.1)) hrev.1)
+        · have hnull := hfwd.2.1 heq.symm
+          have hpos := hrev.1
+          rw [hnull.1] at hpos
+          exact False.elim (Rat.lt_irrefl hpos)
+  · constructor
+    · exact hfwd.2.1
+    · intro hnull
+      rcases @Rat.le_total (T.Δt ^ 2) K.planckTimeSq with hle | hge
+      · rcases (Rat.le_iff_lt_or_eq).mp hle with hlt | heq
+        · have hrev := hfwd.1 hlt
+          have hpos := hrev.1
+          rw [hnull.1] at hpos
+          exact False.elim (Rat.lt_irrefl hpos)
+        · exact heq
+      · rcases (Rat.le_iff_lt_or_eq).mp hge with hgt | heq
+        · have htime := hfwd.2.2 hgt
+          have hlt := htime.1
+          rw [hnull.1] at hlt
+          exact False.elim (Rat.lt_irrefl hlt)
+        · exact heq.symm
+  · constructor
+    · exact hfwd.2.2
+    · intro htime
+      rcases @Rat.le_total (T.Δt ^ 2) K.planckTimeSq with hle | hge
+      · rcases (Rat.le_iff_lt_or_eq).mp hle with hlt | heq
+        · have hrev := hfwd.1 hlt
+          exact False.elim ((Rat.not_lt.mpr (Rat.le_of_lt htime.1)) hrev.1)
+        · have hnull := hfwd.2.1 heq
+          have hlt := htime.1
+          rw [hnull.1] at hlt
+          exact False.elim (Rat.lt_irrefl hlt)
+      · rcases (Rat.le_iff_lt_or_eq).mp hge with hgt | heq
+        · exact hgt
+        · have hnull := hfwd.2.1 heq.symm
+          have hlt := htime.1
+          rw [hnull.1] at hlt
+          exact False.elim (Rat.lt_irrefl hlt)
+
 end Timing
 
 end Temporal
