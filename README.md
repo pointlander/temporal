@@ -36,6 +36,7 @@ All of these are in `Temporal/Order.lean`, namespace `Temporal.Timing`.
 | `order_reverses_below_planck` | If `Δt² < tₚ²`, the clock's own jitter window runs below zero and above zero |
 | `clock_interval_not_timelike` | If `Δt² ≤ tₚ²`, then `g₀₀ Δt² ≥ 0`, so the coordinate-time separation is not timelike |
 | `interval_spacelike_below_planck` | If `Δt² < tₚ²`, then `g₀₀ Δt² > 0`, so the coordinate-time separation is spacelike |
+| `timelike_timing_above_planck` | If `tₚ² < Δt²`, some clock spread over one light-travel distance stays timelike and keeps one order |
 | `interval_splits` | The same Mandelstam energy at two radii makes the separation non-timelike nearby and timelike farther out |
 | `superposition_exists` | For every positive timing, some Mandelstam source at two radii realizes both causal characters |
 | `branch_orders_differ` | The nearer branch is null and the farther branch is timelike, so the events have no single order |

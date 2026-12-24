@@ -291,6 +291,61 @@ theorem null_on_the_planck_scale (K : Constants) (T : Timing K)
     rw [hshift, hone, Rat.sub_self, Rat.neg_zero]
   rw [hg, Rat.zero_mul]
 
+/-- Above the Planck time, the Mandelstam floor spread over one light-travel
+distance keeps a single timelike order. -/
+theorem timelike_timing_above_planck (K : Constants) (Δt : Rat)
+    (hΔ : 0 < Δt) (h : K.planckTimeSq < Δt ^ 2) :
+    ∃ T : Timing K, T.Δt = Δt ∧
+      g00 (T.metricShift K) * T.Δt ^ 2 < 0 ∧
+      0 < T.Δt - T.timeJitter K := by
+  have hdt : Δt ≠ 0 := Rat.ne_of_gt hΔ
+  have htwo : 0 < (2 : Rat) := Rat.natCast_pos.mpr (Nat.succ_pos 1)
+  have hEpos : 0 < K.hbar / (2 * Δt) := by
+    rw [Rat.div_def]
+    exact Rat.mul_pos K.hbar_pos (Rat.inv_pos.mpr (Rat.mul_pos htwo hΔ))
+  have hEeq : (K.hbar / (2 * Δt)) * Δt = K.hbar / 2 := by
+    calc (K.hbar / (2 * Δt)) * Δt
+        = K.hbar * (2 * Δt)⁻¹ * Δt := by rw [Rat.div_def]
+      _ = K.hbar * ((2 * Δt)⁻¹ * Δt) := Rat.mul_assoc _ _ _
+      _ = K.hbar * ((Δt⁻¹ * (2 : Rat)⁻¹) * Δt) := by rw [Rat.inv_mul_rev]
+      _ = K.hbar * (Δt⁻¹ * ((2 : Rat)⁻¹ * Δt)) := by rw [Rat.mul_assoc]
+      _ = K.hbar * (Δt⁻¹ * (Δt * (2 : Rat)⁻¹)) := by rw [Rat.mul_comm ((2 : Rat)⁻¹) Δt]
+      _ = K.hbar * ((Δt⁻¹ * Δt) * (2 : Rat)⁻¹) := by
+          rw [← Rat.mul_assoc Δt⁻¹ Δt ((2 : Rat)⁻¹)]
+      _ = K.hbar * (1 * (2 : Rat)⁻¹) := by rw [Rat.inv_mul_cancel Δt hdt]
+      _ = K.hbar * (2 : Rat)⁻¹ := by rw [Rat.one_mul]
+      _ = K.hbar / 2 := by rw [← Rat.div_def]
+  let T : Timing K := {
+    Δt := Δt
+    ΔE := K.hbar / (2 * Δt)
+    L := K.c * Δt
+    Δt_pos := hΔ
+    ΔE_pos := hEpos
+    L_pos := Rat.mul_pos K.c_pos hΔ
+    mandelstam_tamm := by
+      rw [hEeq]
+      exact Rat.le_refl
+    localization := Rat.le_refl
+  }
+  have hshift := metricShift_eq_of_saturated K T hEeq rfl
+  have hlt : T.metricShift K < 1 := by
+    rw [hshift]
+    refine (Rat.div_lt_iff (Rat.pow_pos hΔ)).mpr ?_
+    rw [Rat.one_mul]
+    exact h
+  have hinterval : g00 (T.metricShift K) * T.Δt ^ 2 < 0 := by
+    have hg : g00 (T.metricShift K) < 0 := by
+      unfold g00
+      have hpos1 : 0 < 1 - T.metricShift K := (Rat.lt_iff_sub_pos _ _).mp hlt
+      simpa [Rat.neg_zero] using Rat.neg_lt_neg hpos1
+    simpa [Rat.zero_mul] using Rat.mul_lt_mul_of_pos_right hg (Rat.pow_pos hΔ)
+  have hwindow : 0 < T.Δt - T.timeJitter K := by
+    unfold timeJitter
+    have hjitter : T.metricShift K * T.Δt < T.Δt := by
+      simpa [Rat.one_mul] using Rat.mul_lt_mul_of_pos_right hlt hΔ
+    exact (Rat.lt_iff_sub_pos _ _).mp hjitter
+  exact ⟨T, rfl, hinterval, hwindow⟩
+
 /-- The jitter in the time separation is at least `tₚ² / Δt`. -/
 theorem timeJitter_ge_planck (K : Constants) (T : Timing K) :
     K.planckTimeSq / T.Δt ≤ T.timeJitter K := by
