@@ -42,6 +42,7 @@ All of these are in `Temporal/Order.lean`, namespace `Temporal.Timing`.
 | `null_timing_above_planck` | If `tₚ² < Δt²`, the Mandelstam energy localized at `L = c tₚ² / Δt` is a legal timing whose separation is null and whose jitter window touches zero |
 | `orders_trichotomy_above_planck` | If `tₚ² < Δt²`, one Mandelstam energy is a legal timing at three ordered radii `c tₚ² / (2 Δt)`, `c tₚ² / Δt`, and `c Δt`: spacelike with a crossing window, null with a window that touches zero, and timelike with one order |
 | `saturated_order_by_radius` | On the Mandelstam floor, `L Δt` against `c tₚ²` decides the character: spacelike with a crossing window inside, null with a window that touches zero on the boundary, and timelike with one order outside |
+| `order_indefinite_inside_boundary` | If `L Δt ≤ c tₚ²`, every timing has a non-timelike separation and jitter at least `Δt`, with no Mandelstam-floor hypothesis |
 | `interval_splits` | The same Mandelstam energy at two radii makes the separation non-timelike nearby and timelike farther out |
 | `superposition_exists` | For every positive timing, some Mandelstam source at two radii realizes both causal characters |
 | `branch_orders_differ` | The nearer branch is null and the farther branch is timelike, so the events have no single order |

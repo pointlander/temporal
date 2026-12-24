@@ -1539,6 +1539,75 @@ theorem saturated_order_by_radius (K : Constants) (T : Timing K)
     exact ⟨hinterval, hwindow⟩
   exact ⟨hin, hon, hout⟩
 
+/-- Inside or on the null boundary `L Δt ≤ c tₚ²`, every timing has an
+indefinite order. The separation is not timelike and the jitter is at least
+`Δt`, with no Mandelstam-floor hypothesis. -/
+theorem order_indefinite_inside_boundary (K : Constants) (T : Timing K)
+    (h : T.L * T.Δt ≤ K.c * K.planckTimeSq) :
+    0 ≤ g00 (T.metricShift K) * T.Δt ^ 2 ∧
+      T.Δt ≤ T.timeJitter K := by
+  have hc4 : 0 < K.c ^ 4 := Rat.pow_pos K.c_pos
+  have hdenPos : 0 < K.c ^ 4 * T.L := Rat.mul_pos hc4 T.L_pos
+  have hE := energy_ge_mandelstam K T
+  have htwo : 0 < (2 : Rat) := Rat.natCast_pos.mpr (Nat.succ_pos 1)
+  have hnum : 0 ≤ 2 * K.G := Rat.mul_nonneg (Rat.le_of_lt htwo) (Rat.le_of_lt K.G_pos)
+  have hfloor :
+      2 * K.G * (K.hbar / (2 * T.Δt)) / (K.c ^ 4 * T.L) ≤ T.metricShift K := by
+    unfold metricShift
+    exact Rat.div_le_div_of_le_num hdenPos
+      (Rat.mul_le_mul_of_nonneg_left hE hnum)
+  have hcancel :
+      K.G * K.hbar / (T.Δt * (K.c ^ 4 * T.L))
+        = 2 * K.G * (K.hbar / (2 * T.Δt)) / (K.c ^ 4 * T.L) :=
+    (Rat.mandelstam_cancel (Rat.ne_of_gt T.Δt_pos)).symm
+  have hc : K.c ≠ 0 := Rat.ne_of_gt K.c_pos
+  have hcdiv : K.c / K.c ^ 5 = (K.c ^ 4)⁻¹ := by
+    calc K.c / K.c ^ 5
+        = K.c / (K.c ^ 4 * K.c) := by rw [Rat.pow_succ]
+      _ = K.c * (K.c ^ 4 * K.c)⁻¹ := by rw [Rat.div_def]
+      _ = K.c * (K.c⁻¹ * (K.c ^ 4)⁻¹) := by rw [Rat.inv_mul_rev]
+      _ = (K.c * K.c⁻¹) * (K.c ^ 4)⁻¹ := by rw [← Rat.mul_assoc]
+      _ = 1 * (K.c ^ 4)⁻¹ := by rw [Rat.mul_inv_cancel K.c hc]
+      _ = (K.c ^ 4)⁻¹ := by rw [Rat.one_mul]
+  have hcplanck : K.c * K.planckTimeSq = K.G * K.hbar / K.c ^ 4 := by
+    unfold Constants.planckTimeSq
+    calc K.c * (K.G * K.hbar / K.c ^ 5)
+        = K.c * (K.G * K.hbar * (K.c ^ 5)⁻¹) := by rw [Rat.div_def]
+      _ = (K.c * (K.G * K.hbar)) * (K.c ^ 5)⁻¹ := (Rat.mul_assoc _ _ _).symm
+      _ = ((K.G * K.hbar) * K.c) * (K.c ^ 5)⁻¹ := by rw [Rat.mul_comm K.c]
+      _ = (K.G * K.hbar) * (K.c * (K.c ^ 5)⁻¹) := Rat.mul_assoc _ _ _
+      _ = (K.G * K.hbar) * (K.c / K.c ^ 5) := by rw [← Rat.div_def]
+      _ = (K.G * K.hbar) * (K.c ^ 4)⁻¹ := by rw [hcdiv]
+      _ = K.G * K.hbar / K.c ^ 4 := by rw [← Rat.div_def]
+  have hdenEq : T.Δt * (K.c ^ 4 * T.L) = K.c ^ 4 * (T.L * T.Δt) := by
+    calc T.Δt * (K.c ^ 4 * T.L)
+        = (T.Δt * K.c ^ 4) * T.L := (Rat.mul_assoc _ _ _).symm
+      _ = (K.c ^ 4 * T.Δt) * T.L := by rw [Rat.mul_comm T.Δt (K.c ^ 4)]
+      _ = K.c ^ 4 * (T.Δt * T.L) := Rat.mul_assoc _ _ _
+      _ = K.c ^ 4 * (T.L * T.Δt) := by rw [Rat.mul_comm T.Δt T.L]
+  have hratio :
+      K.c * K.planckTimeSq / (T.L * T.Δt)
+        = 2 * K.G * (K.hbar / (2 * T.Δt)) / (K.c ^ 4 * T.L) := by
+    calc K.c * K.planckTimeSq / (T.L * T.Δt)
+        = (K.G * K.hbar / K.c ^ 4) / (T.L * T.Δt) := by rw [hcplanck]
+      _ = K.G * K.hbar / (K.c ^ 4 * (T.L * T.Δt)) := Rat.div_div_eq_div_mul
+      _ = K.G * K.hbar / (T.Δt * (K.c ^ 4 * T.L)) := by rw [← hdenEq]
+      _ = 2 * K.G * (K.hbar / (2 * T.Δt)) / (K.c ^ 4 * T.L) := hcancel
+  have hge : K.c * K.planckTimeSq / (T.L * T.Δt) ≤ T.metricShift K := by
+    rw [hratio]
+    exact hfloor
+  have hone : 1 ≤ K.c * K.planckTimeSq / (T.L * T.Δt) :=
+    (Rat.one_le_div_iff (Rat.mul_pos T.L_pos T.Δt_pos)).mpr h
+  have hshift : 1 ≤ T.metricShift K := Rat.le_trans hone hge
+  have hinterval :
+      0 ≤ g00 (T.metricShift K) * T.Δt ^ 2 :=
+    Rat.mul_nonneg (g00_nonneg_of_shift hshift) (Rat.le_of_lt (Rat.pow_pos T.Δt_pos))
+  have hjitter : T.Δt ≤ T.timeJitter K := by
+    unfold timeJitter
+    have hmul := Rat.mul_le_mul_of_nonneg_right hshift (Rat.le_of_lt T.Δt_pos)
+    simpa [Rat.one_mul] using hmul
+  exact ⟨hinterval, hjitter⟩
+
 end Timing
 
 end Temporal
