@@ -257,6 +257,17 @@ theorem order_indefinite_of_sub_planck (K : Constants) (T : Timing K)
   have hone : 1 ≤ K.planckTimeSq / T.Δt ^ 2 := (Rat.one_le_div_iff hdt2).mpr h
   exact Rat.le_trans hone (metricShift_ge_planck_ratio K T)
 
+/-- Below the Planck time the gravitational jitter is at least the timing
+resolution, so a nominal separation of size `Δt` is compatible with both orders. -/
+theorem clock_order_ambiguous (K : Constants) (T : Timing K)
+    (h : T.Δt ^ 2 ≤ K.planckTimeSq) :
+    T.Δt ≤ T.timeJitter K := by
+  have hshift : 1 ≤ T.metricShift K := by
+    simpa [orderIndefinite] using order_indefinite_of_sub_planck K T h
+  unfold timeJitter
+  have hmul := Rat.mul_le_mul_of_nonneg_right hshift (Rat.le_of_lt T.Δt_pos)
+  simpa [Rat.one_mul] using hmul
+
 end Timing
 
 end Temporal
