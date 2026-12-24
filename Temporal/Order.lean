@@ -433,14 +433,19 @@ theorem interval_splits (K : Constants) (ΔE Δt Lnear Lfar : Rat)
     simpa [Rat.zero_mul] using Rat.mul_lt_mul_of_pos_right hfarG hdt2
   exact ⟨hnearInterval, hfarInterval⟩
 
-/-- For every positive timing there is a Mandelstam source at two radii that
-put the same separation on opposite sides of the null boundary. -/
-theorem superposition_exists (K : Constants) (Δt : Rat) (ht : 0 < Δt) :
-    ∃ ΔE Lnear Lfar,
-      ΔE * Δt = K.hbar / 2 ∧
-      0 < Lnear ∧ 0 < Lfar ∧
-      0 ≤ g00 (2 * K.G * ΔE / (K.c ^ 4 * Lnear)) * Δt ^ 2 ∧
-      g00 (2 * K.G * ΔE / (K.c ^ 4 * Lfar)) * Δt ^ 2 < 0 := by
+/-- A Mandelstam source whose nearer radius sits on the null boundary
+`L Δt = c tₚ²` and whose farther radius lies beyond it. -/
+private structure PlanckWitness (K : Constants) (Δt : Rat) where
+  ΔE : Rat
+  Lnear : Rat
+  Lfar : Rat
+  hE : ΔE * Δt = K.hbar / 2
+  hNear : 0 < Lnear
+  hFar : 0 < Lfar
+  hBoundary : Lnear * Δt = K.c * K.planckTimeSq
+  hDistant : K.c * K.planckTimeSq < Lfar * Δt
+
+private def planckWitness (K : Constants) (Δt : Rat) (ht : 0 < Δt) : PlanckWitness K Δt := by
   let ΔE : Rat := K.hbar / (2 * Δt)
   let Lnear : Rat := K.c * K.planckTimeSq / Δt
   let Lfar : Rat := Lnear + 1
@@ -458,26 +463,25 @@ theorem superposition_exists (K : Constants) (Δt : Rat) (ht : 0 < Δt) :
       _ = K.hbar * (1 * (2 : Rat)⁻¹) := by rw [Rat.inv_mul_cancel Δt hdt]
       _ = K.hbar * (2 : Rat)⁻¹ := by rw [Rat.one_mul]
       _ = K.hbar / 2 := by rw [← Rat.div_def]
-  have hLnear : 0 < Lnear := by
+  have hNear : 0 < Lnear := by
     change 0 < K.c * K.planckTimeSq / Δt
     rw [Rat.div_def]
     exact Rat.mul_pos (Rat.mul_pos K.c_pos K.planckTimeSq_pos) (Rat.inv_pos.mpr ht)
-  have hLfar : 0 < Lfar := by
+  have hFar : 0 < Lfar := by
     change 0 < K.c * K.planckTimeSq / Δt + 1
     have hm1 : (-1 : Rat) < 0 := by
       rw [← Rat.neg_zero]
       exact Rat.neg_lt_neg (Rat.natCast_pos.mpr (Nat.succ_pos 0))
     have hne : (-1 : Rat) ≠ K.c * K.planckTimeSq / Δt := by
       intro h
-      exact (Rat.not_lt.mpr (Rat.le_of_lt hm1)) (by simpa [h] using hLnear)
+      exact (Rat.not_lt.mpr (Rat.le_of_lt hm1)) (by simpa [h] using hNear)
     have hlt : (-1 : Rat) < K.c * K.planckTimeSq / Δt :=
-      (Rat.lt_iff_le_and_ne).mpr ⟨Rat.le_trans (Rat.le_of_lt hm1) (Rat.le_of_lt hLnear), hne⟩
+      (Rat.lt_iff_le_and_ne).mpr ⟨Rat.le_trans (Rat.le_of_lt hm1) (Rat.le_of_lt hNear), hne⟩
     simpa [Rat.neg_add_cancel] using (Rat.add_lt_add_right (c := (1 : Rat))).mpr hlt
-  have hclose : Lnear * Δt ≤ K.c * K.planckTimeSq := by
-    change (K.c * K.planckTimeSq / Δt) * Δt ≤ K.c * K.planckTimeSq
-    rw [Rat.div_mul_cancel hdt]
-    exact Rat.le_refl
-  have hdistant : K.c * K.planckTimeSq < Lfar * Δt := by
+  have hBoundary : Lnear * Δt = K.c * K.planckTimeSq := by
+    change (K.c * K.planckTimeSq / Δt) * Δt = K.c * K.planckTimeSq
+    exact Rat.div_mul_cancel hdt
+  have hDistant : K.c * K.planckTimeSq < Lfar * Δt := by
     change K.c * K.planckTimeSq < (K.c * K.planckTimeSq / Δt + 1) * Δt
     have hmul : (K.c * K.planckTimeSq / Δt) * Δt = K.c * K.planckTimeSq :=
       Rat.div_mul_cancel hdt
@@ -489,8 +493,52 @@ theorem superposition_exists (K : Constants) (Δt : Rat) (ht : 0 < Δt) :
     rw [hexpand]
     simpa [Rat.zero_add, Rat.add_comm Δt] using
       (Rat.add_lt_add_right (c := K.c * K.planckTimeSq)).mpr ht
-  have hsplit := interval_splits K ΔE Δt Lnear Lfar hE ht hLnear hLfar hclose hdistant
-  exact ⟨ΔE, Lnear, Lfar, hE, hLnear, hLfar, hsplit.1, hsplit.2⟩
+  exact { ΔE, Lnear, Lfar, hE, hNear, hFar, hBoundary, hDistant }
+
+/-- On the boundary `L Δt = c tₚ²` the coordinate-time separation is null. -/
+private theorem interval_null_on_boundary (K : Constants) (ΔE Δt L : Rat)
+    (hE : ΔE * Δt = K.hbar / 2) (ht : 0 < Δt)
+    (hboundary : L * Δt = K.c * K.planckTimeSq) :
+    g00 (2 * K.G * ΔE / (K.c ^ 4 * L)) * Δt ^ 2 = 0 := by
+  have hshift : 2 * K.G * ΔE / (K.c ^ 4 * L) = 1 := by
+    rw [shift_eq_planck_ratio K ΔE Δt L hE ht, hboundary, Rat.div_def]
+    exact Rat.mul_inv_cancel _ (Rat.ne_of_gt (Rat.mul_pos K.c_pos K.planckTimeSq_pos))
+  rw [hshift]
+  unfold g00
+  rw [Rat.sub_self, Rat.neg_zero, Rat.zero_mul]
+
+/-- For every positive timing there is a Mandelstam source at two radii that
+put the same separation on opposite sides of the null boundary. -/
+theorem superposition_exists (K : Constants) (Δt : Rat) (ht : 0 < Δt) :
+    ∃ ΔE Lnear Lfar,
+      ΔE * Δt = K.hbar / 2 ∧
+      0 < Lnear ∧ 0 < Lfar ∧
+      0 ≤ g00 (2 * K.G * ΔE / (K.c ^ 4 * Lnear)) * Δt ^ 2 ∧
+      g00 (2 * K.G * ΔE / (K.c ^ 4 * Lfar)) * Δt ^ 2 < 0 := by
+  let W := planckWitness K Δt ht
+  have hclose : W.Lnear * Δt ≤ K.c * K.planckTimeSq := by
+    rw [W.hBoundary]
+    exact Rat.le_refl
+  have hsplit := interval_splits K W.ΔE Δt W.Lnear W.Lfar W.hE ht W.hNear W.hFar
+    hclose W.hDistant
+  exact ⟨W.ΔE, W.Lnear, W.Lfar, W.hE, W.hNear, W.hFar, hsplit.1, hsplit.2⟩
+
+/-- The nearer position leaves the separation null, so the events have no
+earlier-later relation. The farther position keeps it timelike, so the
+coordinate order is the causal order. -/
+theorem branch_orders_differ (K : Constants) (Δt : Rat) (ht : 0 < Δt) :
+    ∃ ΔE Lnear Lfar,
+      ΔE * Δt = K.hbar / 2 ∧
+      g00 (2 * K.G * ΔE / (K.c ^ 4 * Lnear)) * Δt ^ 2 = 0 ∧
+      g00 (2 * K.G * ΔE / (K.c ^ 4 * Lfar)) * Δt ^ 2 < 0 := by
+  let W := planckWitness K Δt ht
+  have hnull := interval_null_on_boundary K W.ΔE Δt W.Lnear W.hE ht W.hBoundary
+  have hclose : W.Lnear * Δt ≤ K.c * K.planckTimeSq := by
+    rw [W.hBoundary]
+    exact Rat.le_refl
+  have hfar := (interval_splits K W.ΔE Δt W.Lnear W.Lfar W.hE ht W.hNear W.hFar
+    hclose W.hDistant).2
+  exact ⟨W.ΔE, W.Lnear, W.Lfar, W.hE, hnull, hfar⟩
 
 end Timing
 
