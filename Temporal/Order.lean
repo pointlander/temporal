@@ -2105,6 +2105,26 @@ theorem sub_planck_meets_energy_threshold (K : Constants) (T : Timing K)
   unfold metricShift at hshift
   exact (Rat.one_le_div_iff hden).mp hshift
 
+/-- For a Mandelstam-floor timing spread over one light-travel distance, the
+order is the comparison of `Δt²` with `tₚ²`. -/
+theorem saturated_spread_order_by_planck (K : Constants) (T : Timing K)
+    (hE : T.ΔE * T.Δt = K.hbar / 2)
+    (hL : T.L = K.c * T.Δt) :
+    (T.Δt ^ 2 < K.planckTimeSq →
+      0 < g00 (T.metricShift K) * T.Δt ^ 2 ∧
+        T.Δt - T.timeJitter K < 0) ∧
+    (T.Δt ^ 2 = K.planckTimeSq →
+      g00 (T.metricShift K) * T.Δt ^ 2 = 0 ∧
+        T.Δt - T.timeJitter K = 0) ∧
+    (K.planckTimeSq < T.Δt ^ 2 →
+      g00 (T.metricShift K) * T.Δt ^ 2 < 0 ∧
+        0 < T.Δt - T.timeJitter K) := by
+  have horder := order_by_energy K T
+  exact ⟨
+    fun h => horder.2.2 (sub_planck_exceeds_energy_threshold K T h),
+    fun h => horder.2.1 (saturated_planck_on_threshold K T hE hL h),
+    fun h => horder.1 (saturated_spread_below_threshold K T hE hL h)⟩
+
 end Timing
 
 end Temporal

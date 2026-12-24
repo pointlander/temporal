@@ -51,6 +51,7 @@ All of these are in `Temporal/Order.lean`, namespace `Temporal.Timing`.
 | `sub_planck_meets_energy_threshold` | If `Δt² ≤ tₚ²`, every timing has `c⁴ L ≤ 2 G ΔE`, so it lies on or above that threshold |
 | `saturated_spread_below_threshold` | If `tₚ² < Δt²`, a Mandelstam-floor timing spread over `L = c Δt` has `2 G ΔE < c⁴ L`, so it lies strictly below that threshold |
 | `saturated_planck_on_threshold` | If `Δt² = tₚ²`, a Mandelstam-floor timing spread over `L = c Δt` has `2 G ΔE = c⁴ L`, so it lies on that threshold |
+| `saturated_spread_order_by_planck` | For a Mandelstam-floor timing spread over `L = c Δt`, `Δt²` against `tₚ²` decides the order: spacelike with a crossing window below, null with a window that touches zero at equality, and timelike with one order above |
 | `interval_splits` | The same Mandelstam energy at two radii makes the separation non-timelike nearby and timelike farther out |
 | `superposition_exists` | For every positive timing, some Mandelstam source at two radii realizes both causal characters |
 | `branch_orders_differ` | The nearer branch is null and the farther branch is timelike, so the events have no single order |
