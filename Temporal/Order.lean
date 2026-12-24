@@ -2069,6 +2069,31 @@ theorem saturated_spread_below_threshold (K : Constants) (T : Timing K)
     (Rat.div_lt_iff hden).mp hlt
   simpa [Rat.one_mul] using hcmp
 
+/-- At the Planck time, a Mandelstam-floor timing spread over one light-travel
+distance lies on the energy threshold `2 G ΔE = c⁴ L`. -/
+theorem saturated_planck_on_threshold (K : Constants) (T : Timing K)
+    (hE : T.ΔE * T.Δt = K.hbar / 2)
+    (hL : T.L = K.c * T.Δt)
+    (h : T.Δt ^ 2 = K.planckTimeSq) :
+    2 * K.G * T.ΔE = K.c ^ 4 * T.L := by
+  have hshift := metricShift_eq_of_saturated K T hE hL
+  have hdt2 : T.Δt ^ 2 ≠ 0 := Rat.ne_of_gt (Rat.pow_pos T.Δt_pos)
+  have hone : K.planckTimeSq / T.Δt ^ 2 = 1 := by
+    rw [← h, Rat.div_def, Rat.mul_inv_cancel _ hdt2]
+  have heq : 2 * K.G * T.ΔE / (K.c ^ 4 * T.L) = 1 := by
+    simpa [metricShift] using hshift.trans hone
+  have hden : K.c ^ 4 * T.L ≠ 0 :=
+    Rat.ne_of_gt (Rat.mul_pos (Rat.pow_pos K.c_pos) T.L_pos)
+  calc 2 * K.G * T.ΔE
+      = 2 * K.G * T.ΔE * 1 := (Rat.mul_one _).symm
+    _ = 2 * K.G * T.ΔE * ((K.c ^ 4 * T.L)⁻¹ * (K.c ^ 4 * T.L)) := by
+        rw [Rat.inv_mul_cancel (K.c ^ 4 * T.L) hden]
+    _ = (2 * K.G * T.ΔE * (K.c ^ 4 * T.L)⁻¹) * (K.c ^ 4 * T.L) :=
+        (Rat.mul_assoc _ _ _).symm
+    _ = (2 * K.G * T.ΔE / (K.c ^ 4 * T.L)) * (K.c ^ 4 * T.L) := by rw [← Rat.div_def]
+    _ = 1 * (K.c ^ 4 * T.L) := by rw [heq]
+    _ = K.c ^ 4 * T.L := by rw [Rat.one_mul]
+
 end Timing
 
 end Temporal
