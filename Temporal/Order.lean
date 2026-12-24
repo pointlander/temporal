@@ -2094,6 +2094,17 @@ theorem saturated_planck_on_threshold (K : Constants) (T : Timing K)
     _ = 1 * (K.c ^ 4 * T.L) := by rw [heq]
     _ = K.c ^ 4 * T.L := by rw [Rat.one_mul]
 
+/-- When `Δt²` is at most the Planck time, every timing is on or above the
+energy threshold: `c⁴ L ≤ 2 G ΔE`. -/
+theorem sub_planck_meets_energy_threshold (K : Constants) (T : Timing K)
+    (h : T.Δt ^ 2 ≤ K.planckTimeSq) :
+    K.c ^ 4 * T.L ≤ 2 * K.G * T.ΔE := by
+  have hshift : 1 ≤ T.metricShift K := by
+    simpa [orderIndefinite] using order_indefinite_of_sub_planck K T h
+  have hden : 0 < K.c ^ 4 * T.L := Rat.mul_pos (Rat.pow_pos K.c_pos) T.L_pos
+  unfold metricShift at hshift
+  exact (Rat.one_le_div_iff hden).mp hshift
+
 end Timing
 
 end Temporal
