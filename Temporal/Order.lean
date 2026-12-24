@@ -2047,6 +2047,28 @@ theorem sub_planck_exceeds_energy_threshold (K : Constants) (T : Timing K)
     (Rat.lt_div_iff hden).mp hshift
   simpa [Rat.one_mul] using hlt
 
+/-- Above the Planck time, a Mandelstam-floor timing spread over one
+light-travel distance lies strictly below the energy threshold `2 G ΔE = c⁴ L`. -/
+theorem saturated_spread_below_threshold (K : Constants) (T : Timing K)
+    (hE : T.ΔE * T.Δt = K.hbar / 2)
+    (hL : T.L = K.c * T.Δt)
+    (h : K.planckTimeSq < T.Δt ^ 2) :
+    2 * K.G * T.ΔE < K.c ^ 4 * T.L := by
+  have hshift := metricShift_eq_of_saturated K T hE hL
+  have hdt2 : 0 < T.Δt ^ 2 := Rat.pow_pos T.Δt_pos
+  have hratio : K.planckTimeSq / T.Δt ^ 2 < 1 := by
+    refine (Rat.div_lt_iff hdt2).mpr ?_
+    rw [Rat.one_mul]
+    exact h
+  have hlt : T.metricShift K < 1 := by
+    rw [hshift]
+    exact hratio
+  have hden : 0 < K.c ^ 4 * T.L := Rat.mul_pos (Rat.pow_pos K.c_pos) T.L_pos
+  unfold metricShift at hlt
+  have hcmp : 2 * K.G * T.ΔE < 1 * (K.c ^ 4 * T.L) :=
+    (Rat.div_lt_iff hden).mp hlt
+  simpa [Rat.one_mul] using hcmp
+
 end Timing
 
 end Temporal
