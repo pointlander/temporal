@@ -38,6 +38,7 @@ All of these are in `Temporal/Order.lean`, namespace `Temporal.Timing`.
 | `superposition_exists` | For every positive timing, some Mandelstam source at two radii realizes both causal characters |
 | `branch_orders_differ` | The nearer branch is null and the farther branch is timelike, so the events have no single order |
 | `order_window_splits` | The nearer jitter touches zero and the farther jitter stays positive, so only the nearer window meets both orders |
+| `order_reversal_splits` | Inside the boundary the nearer window contains both orders, while the farther window stays positive |
 
 ## Build
 
