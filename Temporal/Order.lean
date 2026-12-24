@@ -166,6 +166,19 @@ def timeJitter (K : Constants) (T : Timing K) : Rat :=
 def orderIndefinite (K : Constants) (T : Timing K) : Prop :=
   1 ≤ T.metricShift K
 
+/-- Weak-field time-time component `g₀₀ = -(1 - |δg₀₀|)`.
+`|δg₀₀|` is the Schwarzschild factor `Rₛ / L`. -/
+def g00 (shift : Rat) : Rat :=
+  -(1 - shift)
+
+theorem g00_nonneg_of_shift {shift : Rat} (h : 1 ≤ shift) : 0 ≤ g00 shift := by
+  unfold g00
+  have hsub : 1 - shift ≤ 0 := by
+    rw [Rat.sub_right_le_iff_le_add, Rat.zero_add]
+    exact h
+  rw [← Rat.neg_zero]
+  exact Rat.neg_le_neg hsub
+
 private theorem energy_ge_mandelstam (K : Constants) (T : Timing K) :
     K.hbar / (2 * T.Δt) ≤ T.ΔE := by
   have hhalf : (K.hbar / 2) / T.Δt ≤ T.ΔE :=
@@ -286,6 +299,15 @@ theorem both_orders (K : Constants) (T : Timing K)
       exact hlow
     exact (Rat.sub_right_le_iff_le_add).mp this
   exact ⟨hleft, hright⟩
+
+/-- Below the Planck time the coordinate-time separation is null or spacelike.
+`g₀₀ Δt² ≥ 0`, so it no longer carries an earlier-later order. -/
+theorem clock_interval_not_timelike (K : Constants) (T : Timing K)
+    (h : T.Δt ^ 2 ≤ K.planckTimeSq) :
+    0 ≤ g00 (T.metricShift K) * T.Δt ^ 2 := by
+  have hshift : 1 ≤ T.metricShift K := by
+    simpa [orderIndefinite] using order_indefinite_of_sub_planck K T h
+  exact Rat.mul_nonneg (g00_nonneg_of_shift hshift) (Rat.le_of_lt (Rat.pow_pos T.Δt_pos))
 
 end Timing
 
