@@ -241,6 +241,40 @@ theorem metricShift_ge_planck_ratio (K : Constants) (T : Timing K) :
     exact hspread
   exact Rat.le_trans hchain hfloor
 
+/-- The bound is saturated when the energy is the Mandelstam floor and the
+region is exactly one light-travel distance: `|δg₀₀| = tₚ² / Δt²`. -/
+theorem metricShift_eq_of_saturated (K : Constants) (T : Timing K)
+    (hE : T.ΔE * T.Δt = K.hbar / 2)
+    (hL : T.L = K.c * T.Δt) :
+    T.metricShift K = K.planckTimeSq / T.Δt ^ 2 := by
+  have hdt : T.Δt ≠ 0 := Rat.ne_of_gt T.Δt_pos
+  have hEnergy : T.ΔE = K.hbar / (2 * T.Δt) := by
+    calc T.ΔE
+        = T.ΔE * 1 := (Rat.mul_one _).symm
+      _ = T.ΔE * (T.Δt * T.Δt⁻¹) := by rw [Rat.mul_inv_cancel T.Δt hdt]
+      _ = T.ΔE * T.Δt * T.Δt⁻¹ := (Rat.mul_assoc _ _ _).symm
+      _ = (K.hbar / 2) * T.Δt⁻¹ := by rw [hE]
+      _ = (K.hbar / 2) / T.Δt := by rw [← Rat.div_def]
+      _ = K.hbar / (2 * T.Δt) := Rat.div_div_eq_div_mul
+  unfold metricShift
+  rw [hEnergy, hL]
+  rw [Rat.mandelstam_cancel (G := K.G) (hbar := K.hbar) (dt := T.Δt)
+      (den := K.c ^ 4 * (K.c * T.Δt)) hdt]
+  have hlight : K.c ^ 4 * (K.c * T.Δt) = K.c ^ 5 * T.Δt := by
+    calc K.c ^ 4 * (K.c * T.Δt)
+        = (K.c ^ 4 * K.c) * T.Δt := (Rat.mul_assoc _ _ _).symm
+      _ = K.c ^ 5 * T.Δt := by rw [← Rat.pow_succ]
+  rw [hlight]
+  have hsq : T.Δt * (K.c ^ 5 * T.Δt) = K.c ^ 5 * T.Δt ^ 2 := by
+    calc T.Δt * (K.c ^ 5 * T.Δt)
+        = (T.Δt * K.c ^ 5) * T.Δt := (Rat.mul_assoc _ _ _).symm
+      _ = (K.c ^ 5 * T.Δt) * T.Δt := by rw [Rat.mul_comm T.Δt]
+      _ = K.c ^ 5 * (T.Δt * T.Δt) := Rat.mul_assoc _ _ _
+      _ = K.c ^ 5 * T.Δt ^ 2 := by rw [← Rat.sq]
+  rw [hsq]
+  unfold Constants.planckTimeSq
+  exact Rat.div_div_eq_div_mul.symm
+
 /-- The jitter in the time separation is at least `tₚ² / Δt`. -/
 theorem timeJitter_ge_planck (K : Constants) (T : Timing K) :
     K.planckTimeSq / T.Δt ≤ T.timeJitter K := by
