@@ -47,6 +47,7 @@ All of these are in `Temporal/Order.lean`, namespace `Temporal.Timing`.
 | `excess_energy_reverses_on_boundary` | If `L Δt = c tₚ²` and `ΔE Δt > ℏ / 2`, the separation is spacelike and the order window crosses zero |
 | `excess_energy_reverses_outside` | If `tₚ² < Δt²`, the timing at `L = c Δt` with `ΔE = c⁵ Δt / G` lies outside the null boundary and above the Mandelstam floor, and its separation is spacelike with a crossing window |
 | `order_by_energy` | For every timing, `2 G ΔE` against `c⁴ L` decides the character: timelike with one order below, null with a window that touches zero at equality, and spacelike with a crossing window above |
+| `sub_planck_exceeds_energy_threshold` | If `Δt² < tₚ²`, every timing has `c⁴ L < 2 G ΔE`, so it lies strictly above the threshold in `order_by_energy` |
 | `interval_splits` | The same Mandelstam energy at two radii makes the separation non-timelike nearby and timelike farther out |
 | `superposition_exists` | For every positive timing, some Mandelstam source at two radii realizes both causal characters |
 | `branch_orders_differ` | The nearer branch is null and the farther branch is timelike, so the events have no single order |

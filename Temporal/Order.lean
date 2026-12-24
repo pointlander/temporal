@@ -2023,6 +2023,30 @@ theorem order_by_energy (K : Constants) (T : Timing K) :
     exact ⟨hspace, hrev⟩
   exact ⟨hlow, hon, hhigh⟩
 
+/-- Below the Planck time every timing lies strictly above the energy
+threshold `2 G ΔE = c⁴ L`. The floor shift is already greater than 1, and
+extra energy only increases it. -/
+theorem sub_planck_exceeds_energy_threshold (K : Constants) (T : Timing K)
+    (h : T.Δt ^ 2 < K.planckTimeSq) :
+    K.c ^ 4 * T.L < 2 * K.G * T.ΔE := by
+  have lt_of_lt_of_le {a b c : Rat} (hab : a < b) (hbc : b ≤ c) : a < c := by
+    have hne : a ≠ c := by
+      intro heq
+      exact (Rat.not_lt.mpr hbc) (by simpa [heq] using hab)
+    exact (Rat.lt_iff_le_and_ne).mpr ⟨Rat.le_trans (Rat.le_of_lt hab) hbc, hne⟩
+  have hdt2 : 0 < T.Δt ^ 2 := Rat.pow_pos T.Δt_pos
+  have hratio : 1 < K.planckTimeSq / T.Δt ^ 2 := by
+    refine (Rat.lt_div_iff hdt2).mpr ?_
+    rw [Rat.one_mul]
+    exact h
+  have hshift : 1 < T.metricShift K :=
+    lt_of_lt_of_le hratio (metricShift_ge_planck_ratio K T)
+  have hden : 0 < K.c ^ 4 * T.L := Rat.mul_pos (Rat.pow_pos K.c_pos) T.L_pos
+  unfold metricShift at hshift
+  have hlt : 1 * (K.c ^ 4 * T.L) < 2 * K.G * T.ΔE :=
+    (Rat.lt_div_iff hden).mp hshift
+  simpa [Rat.one_mul] using hlt
+
 end Timing
 
 end Temporal
