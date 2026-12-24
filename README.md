@@ -38,6 +38,7 @@ All of these are in `Temporal/Order.lean`, namespace `Temporal.Timing`.
 | `interval_spacelike_below_planck` | If `Δt² < tₚ²`, then `g₀₀ Δt² > 0`, so the coordinate-time separation is spacelike |
 | `timelike_timing_above_planck` | If `tₚ² < Δt²`, some clock spread over one light-travel distance stays timelike and keeps one order |
 | `tight_timing_reverses_above_planck` | If `tₚ² < Δt²`, the Mandelstam energy packed into `L = c tₚ² / (2 Δt)` makes the separation spacelike and the order window cross zero |
+| `orders_split_above_planck` | If `tₚ² < Δt²`, one Mandelstam energy is a legal timing at both radii: timelike with one order when spread over `c Δt`, and spacelike with a crossing window at `L = c tₚ² / (2 Δt)` |
 | `interval_splits` | The same Mandelstam energy at two radii makes the separation non-timelike nearby and timelike farther out |
 | `superposition_exists` | For every positive timing, some Mandelstam source at two radii realizes both causal characters |
 | `branch_orders_differ` | The nearer branch is null and the farther branch is timelike, so the events have no single order |
