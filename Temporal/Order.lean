@@ -1453,6 +1453,92 @@ theorem orders_trichotomy_above_planck (K : Constants) (Δt : Rat)
   exact ⟨Tspread, Tnull, Ttight, rfl, rfl, rfl, rfl, rfl, hltTight, hltNull,
     hinterval, hwindow, hnull, htouch, hspace, hrev⟩
 
+/-- On the Mandelstam floor the causal character is the comparison of `L Δt`
+with `c tₚ²`. Inside that boundary the separation is spacelike and the window
+crosses zero; on it the separation is null and the window touches zero; outside
+it the separation is timelike and the window stays positive. -/
+theorem saturated_order_by_radius (K : Constants) (T : Timing K)
+    (hE : T.ΔE * T.Δt = K.hbar / 2) :
+    (T.L * T.Δt < K.c * K.planckTimeSq →
+      0 < g00 (T.metricShift K) * T.Δt ^ 2 ∧
+        T.Δt - T.timeJitter K < 0) ∧
+    (T.L * T.Δt = K.c * K.planckTimeSq →
+      g00 (T.metricShift K) * T.Δt ^ 2 = 0 ∧
+        T.Δt - T.timeJitter K = 0) ∧
+    (K.c * K.planckTimeSq < T.L * T.Δt →
+      g00 (T.metricShift K) * T.Δt ^ 2 < 0 ∧
+        0 < T.Δt - T.timeJitter K) := by
+  have hshift : T.metricShift K = K.c * K.planckTimeSq / (T.L * T.Δt) := by
+    unfold metricShift
+    exact shift_eq_planck_ratio K T.ΔE T.Δt T.L hE T.Δt_pos
+  have hden : 0 < T.L * T.Δt := Rat.mul_pos T.L_pos T.Δt_pos
+  have hdt2 : 0 < T.Δt ^ 2 := Rat.pow_pos T.Δt_pos
+  have hin : T.L * T.Δt < K.c * K.planckTimeSq →
+      0 < g00 (T.metricShift K) * T.Δt ^ 2 ∧ T.Δt - T.timeJitter K < 0 := by
+    intro hIn
+    have hlt : 1 < T.metricShift K := by
+      rw [hshift]
+      refine (Rat.lt_div_iff hden).mpr ?_
+      rw [Rat.one_mul]
+      exact hIn
+    have hspace : 0 < g00 (T.metricShift K) * T.Δt ^ 2 := by
+      have hsub : 1 - T.metricShift K < 0 := by
+        have hpos : 0 < T.metricShift K - 1 := (Rat.lt_iff_sub_pos _ _).mp hlt
+        have heq : 1 - T.metricShift K = -(T.metricShift K - 1) := by
+          rw [Rat.sub_eq_add_neg, Rat.sub_eq_add_neg, Rat.neg_add, Rat.neg_neg, Rat.add_comm]
+        rw [heq, ← Rat.neg_zero]
+        exact Rat.neg_lt_neg hpos
+      have hg : 0 < g00 (T.metricShift K) := by
+        unfold g00
+        rw [← Rat.neg_zero]
+        exact Rat.neg_lt_neg hsub
+      exact Rat.mul_pos hg hdt2
+    have hrev : T.Δt - T.timeJitter K < 0 := by
+      unfold timeJitter
+      have hltJitter : T.Δt < T.metricShift K * T.Δt := by
+        simpa [Rat.one_mul] using Rat.mul_lt_mul_of_pos_right hlt T.Δt_pos
+      have heq : T.Δt - T.metricShift K * T.Δt
+          = -(T.metricShift K * T.Δt - T.Δt) := by
+        rw [Rat.sub_eq_add_neg, Rat.sub_eq_add_neg, Rat.neg_add, Rat.neg_neg, Rat.add_comm]
+      rw [heq, ← Rat.neg_zero]
+      exact Rat.neg_lt_neg ((Rat.lt_iff_sub_pos _ _).mp hltJitter)
+    exact ⟨hspace, hrev⟩
+  have hon : T.L * T.Δt = K.c * K.planckTimeSq →
+      g00 (T.metricShift K) * T.Δt ^ 2 = 0 ∧ T.Δt - T.timeJitter K = 0 := by
+    intro hOn
+    have hshift1 : T.metricShift K = 1 := by
+      rw [hshift, hOn, Rat.div_def]
+      exact Rat.mul_inv_cancel _ (Rat.ne_of_gt (Rat.mul_pos K.c_pos K.planckTimeSq_pos))
+    have hnull : g00 (T.metricShift K) * T.Δt ^ 2 = 0 := by
+      rw [hshift1]
+      unfold g00
+      rw [Rat.sub_self, Rat.neg_zero, Rat.zero_mul]
+    have htouch : T.Δt - T.timeJitter K = 0 := by
+      unfold timeJitter
+      rw [hshift1, Rat.one_mul, Rat.sub_self]
+    exact ⟨hnull, htouch⟩
+  have hout : K.c * K.planckTimeSq < T.L * T.Δt →
+      g00 (T.metricShift K) * T.Δt ^ 2 < 0 ∧ 0 < T.Δt - T.timeJitter K := by
+    intro hOut
+    have hlt : T.metricShift K < 1 := by
+      rw [hshift]
+      refine (Rat.div_lt_iff hden).mpr ?_
+      rw [Rat.one_mul]
+      exact hOut
+    have hinterval : g00 (T.metricShift K) * T.Δt ^ 2 < 0 := by
+      have hg : g00 (T.metricShift K) < 0 := by
+        unfold g00
+        have hpos1 : 0 < 1 - T.metricShift K := (Rat.lt_iff_sub_pos _ _).mp hlt
+        simpa [Rat.neg_zero] using Rat.neg_lt_neg hpos1
+      simpa [Rat.zero_mul] using Rat.mul_lt_mul_of_pos_right hg hdt2
+    have hwindow : 0 < T.Δt - T.timeJitter K := by
+      unfold timeJitter
+      have hjitter : T.metricShift K * T.Δt < T.Δt := by
+        simpa [Rat.one_mul] using Rat.mul_lt_mul_of_pos_right hlt T.Δt_pos
+      exact (Rat.lt_iff_sub_pos _ _).mp hjitter
+    exact ⟨hinterval, hwindow⟩
+  exact ⟨hin, hon, hout⟩
+
 end Timing
 
 end Temporal
