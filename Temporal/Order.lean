@@ -275,6 +275,22 @@ theorem metricShift_eq_of_saturated (K : Constants) (T : Timing K)
   unfold Constants.planckTimeSq
   exact Rat.div_div_eq_div_mul.symm
 
+/-- At the Planck time, with both physical hypotheses saturated, the
+coordinate-time separation is null: `g₀₀ Δt² = 0`. -/
+theorem null_on_the_planck_scale (K : Constants) (T : Timing K)
+    (hE : T.ΔE * T.Δt = K.hbar / 2)
+    (hL : T.L = K.c * T.Δt)
+    (h : T.Δt ^ 2 = K.planckTimeSq) :
+    g00 (T.metricShift K) * T.Δt ^ 2 = 0 := by
+  have hshift := metricShift_eq_of_saturated K T hE hL
+  have hdt2 : T.Δt ^ 2 ≠ 0 := Rat.ne_of_gt (Rat.pow_pos T.Δt_pos)
+  have hone : K.planckTimeSq / T.Δt ^ 2 = 1 := by
+    rw [← h, Rat.div_def, Rat.mul_inv_cancel _ hdt2]
+  have hg : g00 (T.metricShift K) = 0 := by
+    unfold g00
+    rw [hshift, hone, Rat.sub_self, Rat.neg_zero]
+  rw [hg, Rat.zero_mul]
+
 /-- The jitter in the time separation is at least `tₚ² / Δt`. -/
 theorem timeJitter_ge_planck (K : Constants) (T : Timing K) :
     K.planckTimeSq / T.Δt ≤ T.timeJitter K := by

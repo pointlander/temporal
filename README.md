@@ -27,6 +27,7 @@ All of these are in `Temporal/Order.lean`, namespace `Temporal.Timing`.
 | --- | --- |
 | `metricShift_ge_planck_ratio` | `\|δg₀₀\| ≥ tₚ² / Δt²` |
 | `metricShift_eq_of_saturated` | At the Mandelstam floor and `L = c Δt`, `\|δg₀₀\| = tₚ² / Δt²` |
+| `null_on_the_planck_scale` | With those equalities and `Δt² = tₚ²`, the coordinate-time separation is null |
 | `timeJitter_ge_planck` | The jitter in the time separation is at least `tₚ² / Δt` |
 | `resolution_ge_planck` | A jitter that still fits inside the timing resolution forces `Δt² ≥ tₚ²` |
 | `order_indefinite_of_sub_planck` | If `Δt² ≤ tₚ²`, then `\|δg₀₀\| ≥ 1`, so the order of the two events is indefinite |
