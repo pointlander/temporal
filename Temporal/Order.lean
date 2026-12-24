@@ -1137,6 +1137,79 @@ theorem orders_split_above_planck (K : Constants) (Δt : Rat)
     exact Rat.neg_lt_neg ((Rat.lt_iff_sub_pos _ _).mp hltJitter)
   exact ⟨Tspread, Ttight, rfl, rfl, rfl, hinterval, hwindow, hspace, hrev⟩
 
+/-- Above the Planck time the Mandelstam energy localized on the null boundary
+is a legal timing: the separation is null and the jitter window touches zero. -/
+theorem null_timing_above_planck (K : Constants) (Δt : Rat)
+    (hΔ : 0 < Δt) (h : K.planckTimeSq < Δt ^ 2) :
+    ∃ T : Timing K, T.Δt = Δt ∧
+      g00 (T.metricShift K) * T.Δt ^ 2 = 0 ∧
+      T.Δt - T.timeJitter K = 0 := by
+  have hdt : Δt ≠ 0 := Rat.ne_of_gt hΔ
+  let ΔE : Rat := K.hbar / (2 * Δt)
+  let L : Rat := K.c * K.planckTimeSq / Δt
+  have htwo : 0 < (2 : Rat) := Rat.natCast_pos.mpr (Nat.succ_pos 1)
+  have hEpos : 0 < ΔE := by
+    change 0 < K.hbar / (2 * Δt)
+    rw [Rat.div_def]
+    exact Rat.mul_pos K.hbar_pos (Rat.inv_pos.mpr (Rat.mul_pos htwo hΔ))
+  have hLpos : 0 < L := by
+    change 0 < K.c * K.planckTimeSq / Δt
+    rw [Rat.div_def]
+    exact Rat.mul_pos (Rat.mul_pos K.c_pos K.planckTimeSq_pos) (Rat.inv_pos.mpr hΔ)
+  have hEeq : ΔE * Δt = K.hbar / 2 := by
+    change (K.hbar / (2 * Δt)) * Δt = K.hbar / 2
+    calc (K.hbar / (2 * Δt)) * Δt
+        = K.hbar * (2 * Δt)⁻¹ * Δt := by rw [Rat.div_def]
+      _ = K.hbar * ((2 * Δt)⁻¹ * Δt) := Rat.mul_assoc _ _ _
+      _ = K.hbar * ((Δt⁻¹ * (2 : Rat)⁻¹) * Δt) := by rw [Rat.inv_mul_rev]
+      _ = K.hbar * (Δt⁻¹ * ((2 : Rat)⁻¹ * Δt)) := by rw [Rat.mul_assoc]
+      _ = K.hbar * (Δt⁻¹ * (Δt * (2 : Rat)⁻¹)) := by rw [Rat.mul_comm ((2 : Rat)⁻¹) Δt]
+      _ = K.hbar * ((Δt⁻¹ * Δt) * (2 : Rat)⁻¹) := by
+          rw [← Rat.mul_assoc Δt⁻¹ Δt ((2 : Rat)⁻¹)]
+      _ = K.hbar * (1 * (2 : Rat)⁻¹) := by rw [Rat.inv_mul_cancel Δt hdt]
+      _ = K.hbar * (2 : Rat)⁻¹ := by rw [Rat.one_mul]
+      _ = K.hbar / 2 := by rw [← Rat.div_def]
+  have hfrac : K.planckTimeSq / Δt ≤ Δt := by
+    refine (Rat.div_le_iff hΔ).mpr ?_
+    rw [← Rat.sq]
+    exact Rat.le_of_lt h
+  have hloc : L ≤ K.c * Δt := by
+    change K.c * K.planckTimeSq / Δt ≤ K.c * Δt
+    have heq : K.c * K.planckTimeSq / Δt = K.c * (K.planckTimeSq / Δt) := by
+      calc K.c * K.planckTimeSq / Δt
+          = (K.c * K.planckTimeSq) * Δt⁻¹ := by rw [Rat.div_def]
+        _ = K.c * (K.planckTimeSq * Δt⁻¹) := Rat.mul_assoc _ _ _
+        _ = K.c * (K.planckTimeSq / Δt) := by rw [← Rat.div_def]
+    rw [heq]
+    exact Rat.mul_le_mul_of_nonneg_left hfrac (Rat.le_of_lt K.c_pos)
+  have hboundary : L * Δt = K.c * K.planckTimeSq := by
+    change (K.c * K.planckTimeSq / Δt) * Δt = K.c * K.planckTimeSq
+    exact Rat.div_mul_cancel hdt
+  let T : Timing K := {
+    Δt := Δt
+    ΔE := ΔE
+    L := L
+    Δt_pos := hΔ
+    ΔE_pos := hEpos
+    L_pos := hLpos
+    mandelstam_tamm := by
+      rw [hEeq]
+      exact Rat.le_refl
+    localization := hloc
+  }
+  have hshift : T.metricShift K = 1 := by
+    unfold metricShift
+    rw [shift_eq_planck_ratio K ΔE Δt L hEeq hΔ, hboundary, Rat.div_def]
+    exact Rat.mul_inv_cancel _ (Rat.ne_of_gt (Rat.mul_pos K.c_pos K.planckTimeSq_pos))
+  have hnull : g00 (T.metricShift K) * T.Δt ^ 2 = 0 := by
+    rw [hshift]
+    unfold g00
+    rw [Rat.sub_self, Rat.neg_zero, Rat.zero_mul]
+  have htouch : T.Δt - T.timeJitter K = 0 := by
+    unfold timeJitter
+    rw [hshift, Rat.one_mul, Rat.sub_self]
+  exact ⟨T, rfl, hnull, htouch⟩
+
 end Timing
 
 end Temporal
