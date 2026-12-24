@@ -34,6 +34,7 @@ All of these are in `Temporal/Order.lean`, namespace `Temporal.Timing`.
 | `clock_order_ambiguous` | If `Δt² ≤ tₚ²`, the jitter is at least `Δt`, so that separation is compatible with both orders |
 | `both_orders` | Any separation within `Δt` reaches both signs inside the jitter window |
 | `clock_interval_not_timelike` | If `Δt² ≤ tₚ²`, then `g₀₀ Δt² ≥ 0`, so the coordinate-time separation is not timelike |
+| `interval_splits` | The same Mandelstam energy at two radii makes the separation non-timelike nearby and timelike farther out |
 
 ## Build
 

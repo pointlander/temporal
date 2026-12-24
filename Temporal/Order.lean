@@ -359,6 +359,80 @@ theorem clock_interval_not_timelike (K : Constants) (T : Timing K)
     simpa [orderIndefinite] using order_indefinite_of_sub_planck K T h
   exact Rat.mul_nonneg (g00_nonneg_of_shift hshift) (Rat.le_of_lt (Rat.pow_pos T.Δt_pos))
 
+/-- `|δg₀₀| = 2 G ΔE / (c⁴ L)` equals `c tₚ² / (L Δt)` on the Mandelstam floor. -/
+private theorem shift_eq_planck_ratio (K : Constants) (ΔE Δt L : Rat)
+    (hE : ΔE * Δt = K.hbar / 2) (ht : 0 < Δt) :
+    2 * K.G * ΔE / (K.c ^ 4 * L) = K.c * K.planckTimeSq / (L * Δt) := by
+  have hdt : Δt ≠ 0 := Rat.ne_of_gt ht
+  have hc : K.c ≠ 0 := Rat.ne_of_gt K.c_pos
+  have hEnergy : ΔE = K.hbar / (2 * Δt) := by
+    calc ΔE
+        = ΔE * 1 := (Rat.mul_one _).symm
+      _ = ΔE * (Δt * Δt⁻¹) := by rw [Rat.mul_inv_cancel Δt hdt]
+      _ = ΔE * Δt * Δt⁻¹ := (Rat.mul_assoc _ _ _).symm
+      _ = (K.hbar / 2) * Δt⁻¹ := by rw [hE]
+      _ = (K.hbar / 2) / Δt := by rw [← Rat.div_def]
+      _ = K.hbar / (2 * Δt) := Rat.div_div_eq_div_mul
+  have hcdiv : K.c / K.c ^ 5 = (K.c ^ 4)⁻¹ := by
+    calc K.c / K.c ^ 5
+        = K.c / (K.c ^ 4 * K.c) := by rw [Rat.pow_succ]
+      _ = K.c * (K.c ^ 4 * K.c)⁻¹ := by rw [Rat.div_def]
+      _ = K.c * (K.c⁻¹ * (K.c ^ 4)⁻¹) := by rw [Rat.inv_mul_rev]
+      _ = (K.c * K.c⁻¹) * (K.c ^ 4)⁻¹ := by rw [← Rat.mul_assoc]
+      _ = 1 * (K.c ^ 4)⁻¹ := by rw [Rat.mul_inv_cancel K.c hc]
+      _ = (K.c ^ 4)⁻¹ := by rw [Rat.one_mul]
+  have hcplanck : K.c * K.planckTimeSq = K.G * K.hbar / K.c ^ 4 := by
+    unfold Constants.planckTimeSq
+    calc K.c * (K.G * K.hbar / K.c ^ 5)
+        = K.c * (K.G * K.hbar * (K.c ^ 5)⁻¹) := by rw [Rat.div_def]
+      _ = (K.c * (K.G * K.hbar)) * (K.c ^ 5)⁻¹ := (Rat.mul_assoc _ _ _).symm
+      _ = ((K.G * K.hbar) * K.c) * (K.c ^ 5)⁻¹ := by rw [Rat.mul_comm K.c]
+      _ = (K.G * K.hbar) * (K.c * (K.c ^ 5)⁻¹) := Rat.mul_assoc _ _ _
+      _ = (K.G * K.hbar) * (K.c / K.c ^ 5) := by rw [← Rat.div_def]
+      _ = (K.G * K.hbar) * (K.c ^ 4)⁻¹ := by rw [hcdiv]
+      _ = K.G * K.hbar / K.c ^ 4 := by rw [← Rat.div_def]
+  rw [hEnergy]
+  rw [Rat.mandelstam_cancel (G := K.G) (hbar := K.hbar) (dt := Δt)
+      (den := K.c ^ 4 * L) hdt]
+  have hden : Δt * (K.c ^ 4 * L) = K.c ^ 4 * (L * Δt) := by
+    calc Δt * (K.c ^ 4 * L)
+        = (Δt * K.c ^ 4) * L := (Rat.mul_assoc _ _ _).symm
+      _ = (K.c ^ 4 * Δt) * L := by rw [Rat.mul_comm Δt]
+      _ = K.c ^ 4 * (Δt * L) := Rat.mul_assoc _ _ _
+      _ = K.c ^ 4 * (L * Δt) := by rw [Rat.mul_comm Δt]
+  rw [hden, Rat.div_div_eq_div_mul.symm, ← hcplanck]
+
+/-- The same Mandelstam energy at two radii puts the coordinate-time separation
+on opposite sides of the null boundary. The nearer source makes it null or
+spacelike; the farther source keeps it timelike. -/
+theorem interval_splits (K : Constants) (ΔE Δt Lnear Lfar : Rat)
+    (hE : ΔE * Δt = K.hbar / 2)
+    (ht : 0 < Δt) (hnear : 0 < Lnear) (hfar : 0 < Lfar)
+    (hclose : Lnear * Δt ≤ K.c * K.planckTimeSq)
+    (hdistant : K.c * K.planckTimeSq < Lfar * Δt) :
+    0 ≤ g00 (2 * K.G * ΔE / (K.c ^ 4 * Lnear)) * Δt ^ 2 ∧
+      g00 (2 * K.G * ΔE / (K.c ^ 4 * Lfar)) * Δt ^ 2 < 0 := by
+  have hdt2 : 0 < Δt ^ 2 := Rat.pow_pos ht
+  have hnearShift : 1 ≤ 2 * K.G * ΔE / (K.c ^ 4 * Lnear) := by
+    rw [shift_eq_planck_ratio K ΔE Δt Lnear hE ht]
+    exact (Rat.one_le_div_iff (Rat.mul_pos hnear ht)).mpr hclose
+  have hnearInterval :
+      0 ≤ g00 (2 * K.G * ΔE / (K.c ^ 4 * Lnear)) * Δt ^ 2 :=
+    Rat.mul_nonneg (g00_nonneg_of_shift hnearShift) (Rat.le_of_lt hdt2)
+  have hfarShift : 2 * K.G * ΔE / (K.c ^ 4 * Lfar) < 1 := by
+    rw [shift_eq_planck_ratio K ΔE Δt Lfar hE ht]
+    refine (Rat.div_lt_iff (Rat.mul_pos hfar ht)).mpr ?_
+    rw [Rat.one_mul]
+    exact hdistant
+  have hfarG : g00 (2 * K.G * ΔE / (K.c ^ 4 * Lfar)) < 0 := by
+    unfold g00
+    have hpos : 0 < 1 - 2 * K.G * ΔE / (K.c ^ 4 * Lfar) :=
+      (Rat.lt_iff_sub_pos _ _).mp hfarShift
+    simpa [Rat.neg_zero] using Rat.neg_lt_neg hpos
+  have hfarInterval : g00 (2 * K.G * ΔE / (K.c ^ 4 * Lfar)) * Δt ^ 2 < 0 := by
+    simpa [Rat.zero_mul] using Rat.mul_lt_mul_of_pos_right hfarG hdt2
+  exact ⟨hnearInterval, hfarInterval⟩
+
 end Timing
 
 end Temporal
